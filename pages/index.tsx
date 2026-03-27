@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import Owner from "@/src/components/Home/Owner";
 import About from "@/src/components/Home/About";
 import Experience from "@/src/components/Home/Experience";
 import Projects from "@/src/components/Home/Projects";
-import applyMouseGlow from "@/src/utils/MouseGlow";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faLanguage } from "@fortawesome/free-solid-svg-icons";
 import { Language } from "@/src/types/Types";
@@ -12,8 +11,8 @@ import Head from "next/head";
 
 
 export default function Home() {
-  applyMouseGlow("hover-container");
   const [locationHash, setLocationHash] = useState("#about");
+  const observerReady = useRef(false);
 
   const router = useRouter();
   const { lang } = router.query;
@@ -51,10 +50,13 @@ export default function Home() {
 
   useEffect(() => {
     const createObserver = () => {
-      const thresholdValue = window.innerWidth <= 768 ? 0 : 0.5; // No threshold on mobile
+      observerReady.current = false;
+
+      const thresholdValue = window.innerWidth <= 768 ? 0 : 0.5;
 
       const observer = new IntersectionObserver(
         (entries) => {
+          if (!observerReady.current) return;
           entries.forEach((entry) => {
             if (entry.isIntersecting) {
               const id = entry.target.getAttribute("id");
@@ -70,6 +72,13 @@ export default function Home() {
 
       const sections = document.querySelectorAll("section");
       sections.forEach((section) => observer.observe(section));
+
+      // Skip the initial intersection batch (fires synchronously on observe())
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          observerReady.current = true;
+        });
+      });
 
       return observer;
     };
@@ -109,7 +118,7 @@ export default function Home() {
         <meta property="og:image:height" content="630" />
 
       </Head>
-      <div className="" id="hover-container">
+      <div>
         <main className="mx-auto h-full w-full min-h-screen max-w-screen-xl px-6 py-12 font-sans md:px-12 md:py-20 lg:px-24 lg:py-0 text-[#e1e4eb]">
           <div className="lg:flex h-full lg:justify-between lg:gap-4">
             <Owner

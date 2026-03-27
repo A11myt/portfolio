@@ -1,5 +1,22 @@
 [
   {
+    "Year": "03-2026",
+    "Name": "Portfolio",
+    "MadeAt": "",
+    "Image": "/opengraph-image.png",
+    "Description": {
+      "de": "Meine persönliche Portfolio-Website, entwickelt mit Next.js, TypeScript und Tailwind CSS. Zweisprachig (DE/EN), responsive und mit einem modernen Dark-Theme.",
+      "en": "My personal portfolio website, built with Next.js, TypeScript, and Tailwind CSS. Bilingual (DE/EN), responsive, and featuring a modern dark theme."
+    },
+    "BuiltWith": [
+      "Next.js",
+      "TypeScript",
+      "Tailwind"
+    ],
+    "Link": "https://github.com/A11myt/portfolio",
+    "frontPage": true
+  },
+  {
     "Year": "08-2023",
     "Name": "AstronvimV3",
     "MadeAt": "take-e-way",

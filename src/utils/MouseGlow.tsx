@@ -1,29 +1,33 @@
-import { useEffect } from "react";
-const useMouseGlow = (containerId: string) => {
-  useEffect(() => {
-    const container = document.getElementById(containerId);
-    if (!container) return;
+import { useEffect, useRef } from "react";
 
-    const handleMouseMove = (event: MouseEvent) => {
-      const rect = container.getBoundingClientRect();
-      const x = event.clientX - rect.left;
-      const y = event.clientY - rect.top;
-      container.style.background = `radial-gradient(circle 100px at ${x}px ${y}px, rgba(155, 155, 155, 0.1), transparent 150px)`;
+export default function MouseGlow() {
+  const overlayRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const overlay = overlayRef.current;
+    if (!overlay) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      overlay.style.background = `radial-gradient(circle 250px at ${e.clientX}px ${e.clientY}px, rgba(155, 155, 155, 0.07), transparent 100%)`;
     };
 
     const handleMouseLeave = () => {
-      container.style.background = "";
+      overlay.style.background = "";
     };
 
-    container.addEventListener("mousemove", handleMouseMove);
-    container.addEventListener("mouseleave", handleMouseLeave);
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseleave", handleMouseLeave);
 
     return () => {
-      container.removeEventListener("mousemove", handleMouseMove);
-      container.removeEventListener("mouseleave", handleMouseLeave);
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseleave", handleMouseLeave);
     };
-  }, [containerId]);
-};
+  }, []);
 
-export default useMouseGlow;
-;
+  return (
+    <div
+      ref={overlayRef}
+      style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 1 }}
+    />
+  );
+}

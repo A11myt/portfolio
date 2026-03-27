@@ -38,15 +38,13 @@ export default function Projects(props: { lang: Language }) {
       )}
       <Link
         href={`/projects?lang=${props.lang}`}
-        className="flex flex-row py-2 gap-3"
+        className="group inline-flex items-center gap-2 py-2 hover:text-[#ffa001]"
       >
-      <div className="group flex flex-row py-2 gap-2 cursor-pointer items-center hover:text-[#ffa001]">
         {label[1]}
-          <FontAwesomeIcon
-            icon={faArrowRight}
-            className="relative w-4 h-4 text-white -rotate-45 duration-300 group-hover:pb-2 group-hover:pl-2 group-hover:text-[#ffa001]"
-          />
-        </div>
+        <FontAwesomeIcon
+          icon={faArrowRight}
+          className="w-4 h-4 -rotate-45 duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#ffa001]"
+        />
       </Link>
     </div>
   );

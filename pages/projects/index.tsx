@@ -3,7 +3,6 @@ import { GithubProject } from '@/src/types/Types';
 import { useState, useEffect, useMemo } from 'react';
 import data from '../../data/Projects.json';
 import Link from 'next/link';
-import applyMouseGlow from '@/src/utils/MouseGlow';
 import { DateConverter } from '@/src/utils/DateConverter';
 import { faArrowLeft, faLanguage, faArrowDownWideShort, faArrowUpWideShort, } from '@fortawesome/free-solid-svg-icons';
 import { Language } from '@/src/types/Types';
@@ -31,7 +30,6 @@ export default function Index() {
   const [repos, setRepos] = useState<GithubProject[]>([]);
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
-  applyMouseGlow('hover-container');
   useEffect(() => {
     const typedData: GithubProject[] = data;
     setRepos(typedData);
@@ -72,7 +70,7 @@ export default function Index() {
         <meta name="keywords" content="projects, portfolio, Jason Johnson, Odenwald" />
         <meta property="og:title" content="All Projects" key="title" />
       </Head>
-      <div className="" id="hover-container">
+      <div>
         <div className="mx-auto w-full min-h-screen max-w-screen-xl px-6 py-12 font-sans md:px-12 md:py-20 lg:px-24 lg:py-0 text-[#e1e4eb]">
           <div className="flex flex-col pt-2 space-y-6">
             <Link href={`/?lang=${language}`}>

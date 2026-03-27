@@ -5,6 +5,7 @@ import {
   faInstagram,
 } from "@fortawesome/free-brands-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import Link from "next/link";
 
 export default function Owner(props: {
   location: string;
@@ -70,16 +71,24 @@ setWindowLocation(props.location);
         </li>
       </ul>
 
-      <div className="flex gap-4">
-        <a href="https://github.com/A11myt">
-          <FontAwesomeIcon icon={faGithub} className="h-8" />
-        </a>
-        <a href="https://www.linkedin.com/in/jason-johnson-8b305b82/">
-          <FontAwesomeIcon icon={faLinkedin} className="h-8" />
-        </a>
-        <a href="https://www.instagram.com/jason_jo94">
-          <FontAwesomeIcon icon={faInstagram} className="h-8" />
-        </a>
+      <div className="flex flex-col gap-4">
+        <div className="flex gap-4">
+          <a href="https://github.com/A11myt">
+            <FontAwesomeIcon icon={faGithub} className="h-8" />
+          </a>
+          <a href="https://www.linkedin.com/in/jason-johnson-8b305b82/">
+            <FontAwesomeIcon icon={faLinkedin} className="h-8" />
+          </a>
+          <a href="https://www.instagram.com/jason_jo94">
+            <FontAwesomeIcon icon={faInstagram} className="h-8" />
+          </a>
+        </div>
+        <Link
+          href="/manifest"
+          className="text-xs text-[#444955] hover:text-[#ffa001] transition-colors duration-200"
+        >
+          {labels[3]}
+        </Link>
       </div>
     </div>
   );
@@ -87,6 +96,6 @@ setWindowLocation(props.location);
 
 
 const labelStore = {
-  de: ["Über mich", "Erfahrung", "Projekte"],
-  en: ["About", "Experience", "Projects"],
+  de: ["Über mich", "Erfahrung", "Projekte", "Manifest"],
+  en: ["About", "Experience", "Projects", "Manifest"],
 };

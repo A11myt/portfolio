@@ -1,7 +1,5 @@
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 body {
   background: linear-gradient(135deg, #1f242b, #16222a);
   background-attachment: fixed;  
@@ -12,10 +10,10 @@ body {
 .bg-grid {
   background-image: linear-gradient(
       to right,
-      rgba(155, 155, 155, 0.02) 1px,
+      rgba(155, 155, 155, 0.04) 1px,
       transparent 1px
     ),
-    linear-gradient(to bottom, rgba(155, 155, 155, 0.02) 1px, transparent 1px);
+    linear-gradient(to bottom, rgba(155, 155, 155, 0.04) 1px, transparent 1px);
   background-size: 45px 45px; /* Adjust the size for finer or coarser grid */
   position: absolute;
   top: 0;

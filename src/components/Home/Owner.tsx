@@ -26,7 +26,7 @@ setWindowLocation(props.location);
       <div className="flex flex-col gap-2 pb-4 lg:pb-0">
         <h1 className="text-5xl md:text-6xl font-black md:leading-4 mb-4">Jason Johnson</h1>
         <h2 className="font-extrabold">Full Stack Developer</h2>
-        <p className="pt-1 text-[#444955] text-sm font-bold">
+        <p className="pt-1 text-[var(--color-text-tertiary)] text-sm font-bold">
           Passion for Technology - Focus on Results
         </p>
       </div>
@@ -85,7 +85,7 @@ setWindowLocation(props.location);
         </div>
         <Link
           href="/manifest"
-          className="text-xs text-[#444955] hover:text-[#ffa001] transition-colors duration-200"
+          className="text-xs text-[var(--color-text-tertiary)] hover:text-[var(--color-accent)] transition-colors duration-200"
         >
           {labels[3]}
         </Link>

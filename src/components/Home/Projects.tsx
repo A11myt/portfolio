@@ -1,26 +1,22 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { ProjectCard } from "@/src/components/Card";
 import Link from "next/link";
-import data from "@/data/Projects.json";
 import { GithubProject, Language } from "@/src/types/Types";
 import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
-export default function Projects(props: { lang: Language }) {
-  const [repos, setRepos] = useState<GithubProject[]>([]);
+export default function Projects(props: {
+  projects: GithubProject[];
+  lang: Language;
+}) {
   const [hoveredJob, setHoveredProject] = useState<string | null>(null);
   const label: string[] =
     props.lang == "de" ? labelStore["de"] : labelStore["en"];
 
-  useEffect(() => {
-    const typedData: GithubProject[] = data;
-    setRepos(typedData);
-  }, []);
-
   return (
     <div className=" flex flex-col gap-3">
-      {repos.map((repo) =>
+      {props.projects.map((repo) =>
         repo.frontPage ? (
           <div
             key={repo.Name}
@@ -38,12 +34,12 @@ export default function Projects(props: { lang: Language }) {
       )}
       <Link
         href={`/projects?lang=${props.lang}`}
-        className="group inline-flex items-center gap-2 py-2 hover:text-[#ffa001]"
+        className="group inline-flex items-center gap-2 py-2 hover:text-[var(--color-accent)]"
       >
         {label[1]}
         <FontAwesomeIcon
           icon={faArrowRight}
-          className="w-4 h-4 -rotate-45 duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#ffa001]"
+          className="w-4 h-4 -rotate-45 duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--color-accent)]"
         />
       </Link>
     </div>

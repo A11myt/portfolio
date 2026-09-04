@@ -1,39 +1,24 @@
-import { useRouter } from 'next/router';
 import { GithubProject } from '@/src/types/Types';
-import { useState, useEffect, useMemo } from 'react';
-import data from '../../data/Projects.json';
+import { useState, useMemo } from 'react';
+import { GetStaticProps } from 'next';
 import Link from 'next/link';
 import { DateConverter } from '@/src/utils/DateConverter';
 import { faArrowLeft, faLanguage, faArrowDownWideShort, faArrowUpWideShort, } from '@fortawesome/free-solid-svg-icons';
-import { Language } from '@/src/types/Types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Metadata } from 'next';
-import Head from 'next/head';
+import ThemeToggle from '@/src/components/ThemeToggle';
+import { useLanguage } from '@/src/context/LanguageContext';
+import { getProjects } from '@/src/lib/content';
+import Seo from '@/src/components/Seo';
 
-export const metadata: Metadata = {
-  title: 'All Projects',
-  description: 'This page shows all the projects that Jason Johnson has worked on.',
-  keywords: 'projects, portfolio, Jason Johnson, Odenwald',
+type IndexProps = {
+  projects: GithubProject[];
 };
 
-export default function Index() {
-  const router = useRouter();
-  const { lang } = router.query;
-  const [language, setLanguage] = useState<string | undefined>(undefined);
+export default function Index({ projects: repos }: IndexProps) {
+  const { language, toggleLanguage } = useLanguage();
   const labels = language == 'de' ? labelStore.de : labelStore.en;
-  useEffect(() => {
-    if (lang) {
-      setLanguage(lang as Language);
-    }
-  }, [lang]);
 
-  const [repos, setRepos] = useState<GithubProject[]>([]);
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
-
-  useEffect(() => {
-    const typedData: GithubProject[] = data;
-    setRepos(typedData);
-  }, []);
 
   const parseDate = (dateStr: string) => {
     const [month, year] = dateStr.split('-');
@@ -51,27 +36,19 @@ export default function Index() {
     });
   }, [repos, sortOrder]);
 
-  const toggleLanguage = () => {
-    setLanguage(language === 'de' ? 'en' : 'de');
-  };
-
   const toggleSortOrder = () => {
     setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
   };
   //add backdrop-blur but hold the splitting line
   return (
     <div className={`bg-grid `} style={{ width: '100%', height: '100vh' }}>
-      <Head>
-        <title>All Projects</title>
-        <meta
-          name="description"
-          content="This page shows all the projects that Jason Johnson has worked on."
-        />
-        <meta name="keywords" content="projects, portfolio, Jason Johnson, Odenwald" />
-        <meta property="og:title" content="All Projects" key="title" />
-      </Head>
+      <Seo
+        title="All Projects - Jason Johnson"
+        description="This page shows all the projects that Jason Johnson has worked on."
+        path="/projects"
+      />
       <div>
-        <div className="mx-auto w-full min-h-screen max-w-screen-xl px-6 py-12 font-sans md:px-12 md:py-20 lg:px-24 lg:py-0 text-[#e1e4eb]">
+        <div className="mx-auto w-full min-h-screen max-w-screen-xl px-6 py-12 font-sans md:px-12 md:py-20 lg:px-24 lg:py-0 text-[var(--color-text-primary)]">
           <div className="flex flex-col pt-2 space-y-6">
             <Link href={`/?lang=${language}`}>
               <FontAwesomeIcon icon={faArrowLeft} className="group w-5 hover" />
@@ -81,8 +58,8 @@ export default function Index() {
             <div className="overflow-x-auto pt-6 w-full">
               <table className="w-full border-collapse">
                 <thead>
-                  <tr className="font-bold text-left border-b border-[#e1e4eb] backdrop-blur bg-[#1f242b]/50">
-                    <th className="flex col items-center px-3 py-4 gap-2" onClick={toggleSortOrder}>
+                  <tr className="font-bold text-left border-b border-[var(--color-text-primary)] backdrop-blur bg-[var(--color-surface)]/50">
+                    <th className="flex col items-center px-3 py-4 gap-2 cursor-pointer" onClick={toggleSortOrder}>
                       {labels[2]}
                       <FontAwesomeIcon
                         icon={sortOrder == 'asc' ? faArrowUpWideShort : faArrowDownWideShort}
@@ -98,7 +75,7 @@ export default function Index() {
                   {sortedRepos.map((repo, i) => (
                     <tr
                       key={i}
-                      className="border-b border-[#e1e4eb]/20 even:bg-[#1f242b]/50 odd:bg-[#e1e4eb]/5 "
+                      className="border-b border-[var(--color-text-primary)]/20 even:bg-[var(--color-surface)]/50 odd:bg-[var(--color-text-primary)]/5 "
                     >
                       <td className="px-4 py-4">{DateConverter('de', repo.Year)}</td>
                       <td className="px-4 py-2">{repo.Name}</td>
@@ -119,10 +96,11 @@ export default function Index() {
                 </tbody>
               </table>
             </div>
-            <div className="z-10 fixed right-4 top-4 cursor-pointer">
+            <div className="z-10 fixed right-4 top-4 flex items-center gap-4">
+              <ThemeToggle />
               <FontAwesomeIcon
                 icon={faLanguage}
-                className=" h-10"
+                className="h-10 cursor-pointer"
                 onClick={() => toggleLanguage()}
               />
             </div>
@@ -144,4 +122,13 @@ const labelStore = {
     'Link',
   ],
   en: ['Back to Jason Johnson', 'All Projects', 'Year', 'Project', 'Made at', 'Built with', 'Link'],
+};
+
+export const getStaticProps: GetStaticProps<IndexProps> = async () => {
+  const projects = await getProjects();
+  return {
+    props: { projects },
+    // Safety-net fallback; admin saves trigger on-demand revalidation instead.
+    revalidate: 3600,
+  };
 };

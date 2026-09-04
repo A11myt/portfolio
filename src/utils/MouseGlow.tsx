@@ -8,7 +8,7 @@ export default function MouseGlow() {
     if (!overlay) return;
 
     const handleMouseMove = (e: MouseEvent) => {
-      overlay.style.background = `radial-gradient(circle 250px at ${e.clientX}px ${e.clientY}px, rgba(155, 155, 155, 0.07), transparent 100%)`;
+      overlay.style.background = `radial-gradient(circle 250px at ${e.clientX}px ${e.clientY}px, var(--color-mouse-glow), transparent 100%)`;
     };
 
     const handleMouseLeave = () => {

@@ -1,28 +1,28 @@
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/router";
+import { GetStaticProps } from "next";
 import Owner from "@/src/components/Home/Owner";
 import About from "@/src/components/Home/About";
 import Experience from "@/src/components/Home/Experience";
 import Projects from "@/src/components/Home/Projects";
+import ThemeToggle from "@/src/components/ThemeToggle";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faLanguage } from "@fortawesome/free-solid-svg-icons";
-import { Language } from "@/src/types/Types";
-import Head from "next/head";
+import { useLanguage } from "@/src/context/LanguageContext";
+import { getExperience, getProjects } from "@/src/lib/content";
+import { Job, GithubProject } from "@/src/types/Types";
+import Seo from "@/src/components/Seo";
+import { SITE_URL } from "@/src/lib/seo";
 
+type HomeProps = {
+  jobs: Job[];
+  projects: GithubProject[];
+};
 
-export default function Home() {
+export default function Home({ jobs, projects }: HomeProps) {
   const [locationHash, setLocationHash] = useState("#about");
   const observerReady = useRef(false);
 
-  const router = useRouter();
-  const { lang } = router.query;
-  const [language, setLanguage] = useState<Language>("de");
-
-  useEffect(() => {
-    if (lang) {
-      setLanguage(lang as Language);
-    }
-  }, [lang]);
+  const { language, toggleLanguage } = useLanguage();
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -98,28 +98,27 @@ export default function Home() {
     };
   }, []);
 
-
-  const toggleLanguage = () => {
-    setLanguage(language === "de" ? "en" : "de");
-  };
-
   return (
     <div className={`bg-grid overflow-auto w-full h-[100vh] fixed`}>
-      <Head>
-        <title>Jason Johnson - Portfolio</title>
-        <meta name="description" content="Jason Johnson's portfolio website" />
-        <meta name="keywords" content="Jason Johnson, Portfolio, Web Developer" />
-
-        <meta property="og:title" content="Jason Johnson - Portfolio" />
-        <meta property="og:description" content="Jason Johnson's portfolio website" />
-        <meta property="og:image" content="https://www.jjohnsonportfolio.de/opengraph-image.png" />
-        <meta property="og:image:type" content="image/png" />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
-
-      </Head>
+      <Seo
+        title="Jason Johnson - Portfolio"
+        description="Jason Johnson's portfolio website — Full Stack Developer projects, experience and skills."
+        path="/"
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "Person",
+          name: "Jason Johnson",
+          jobTitle: "Full Stack Developer",
+          url: SITE_URL,
+          sameAs: [
+            "https://github.com/A11myt",
+            "https://www.linkedin.com/in/jason-johnson-8b305b82/",
+            "https://www.instagram.com/jason_jo94",
+          ],
+        }}
+      />
       <div>
-        <main className="mx-auto h-full w-full min-h-screen max-w-screen-xl px-6 py-12 font-sans md:px-12 md:py-20 lg:px-24 lg:py-0 text-[#e1e4eb]">
+        <main className="mx-auto h-full w-full min-h-screen max-w-screen-xl px-6 py-12 font-sans md:px-12 md:py-20 lg:px-24 lg:py-0 text-[var(--color-text-primary)]">
           <div className="lg:flex h-full lg:justify-between lg:gap-4">
             <Owner
               location={locationHash}
@@ -131,10 +130,10 @@ export default function Home() {
                 <About lang={language} />
               </section>
               <section id="experience" title="Experience">
-                <Experience lang={language} />
+                <Experience jobs={jobs} lang={language} />
               </section>
               <section id="projects" title="Projects">
-                <Projects lang={language} />
+                <Projects projects={projects} lang={language} />
               </section>
               <div className="pb-4 xl:pb-24">
                 <p>
@@ -144,10 +143,11 @@ export default function Home() {
               </div>
             </div>
           </div>
-          <div className="z-10 fixed right-4 top-4 cursor-pointer">
+          <div className="z-10 fixed right-4 top-4 flex items-center gap-4">
+            <ThemeToggle />
             <FontAwesomeIcon
               icon={faLanguage}
-              className=" h-10"
+              className="h-10 cursor-pointer"
               onClick={() => toggleLanguage()}
             />
           </div>
@@ -156,3 +156,12 @@ export default function Home() {
     </div>
   );
 }
+
+export const getStaticProps: GetStaticProps<HomeProps> = async () => {
+  const [jobs, projects] = await Promise.all([getExperience(), getProjects()]);
+  return {
+    props: { jobs, projects },
+    // Safety-net fallback; admin saves trigger on-demand revalidation instead.
+    revalidate: 3600,
+  };
+};

@@ -17,7 +17,7 @@ export function ProjectCard(props: { repo: GithubProject; lang: Language }) {
       : description;
   return (
     <div
-      className={`w-full p-2 min-h-40 rounded border border-transparent hover:bg-white/5 backdrop-blur hover:border-[#ffa001]/50 hover:shadow-[0_0_10px_#ffa001] ${props.repo.Image ? "grid md:grid-cols-[33%_66%]" : ""}`}
+      className={`w-full p-2 min-h-40 rounded border border-transparent hover:bg-[var(--color-hover)] backdrop-blur hover:border-[var(--color-accent)]/50 hover:shadow-[0_0_10px_var(--color-accent)] ${props.repo.Image ? "grid md:grid-cols-[33%_66%]" : ""}`}
     >
       {props.repo.Image && (
         <div className="flex flex-row gap-4 h-full">
@@ -38,7 +38,7 @@ export function ProjectCard(props: { repo: GithubProject; lang: Language }) {
           {props.repo.BuiltWith.map((tech, index) => (
             <p
               key={index}
-              className="text-xs rounded-full px-2 py-0.5 border bg-[#363b45]/50 border-blue-600/50"
+              className="text-xs rounded-full px-2 py-0.5 border bg-[var(--color-surface-alt)]/50 border-blue-600/50"
             >
               {tech}
             </p>
@@ -67,7 +67,7 @@ export function JobCard(props: {
 
   return (
     <div
-      className={`duration-300 w-full md:grid md:grid-cols-[25%_75%] p-2 min-h-40 rounded border border-transparent hover:bg-white/5 backdrop-blur  cursor-pointer hover:shadow-[0_0_10px_#ffa001] `}
+      className={`duration-300 w-full md:grid md:grid-cols-[25%_75%] p-2 min-h-40 rounded border border-transparent hover:bg-[var(--color-hover)] backdrop-blur  cursor-pointer hover:shadow-[0_0_10px_var(--color-accent)] `}
       onClick={props.onClick}
     >
       <div className="hidden md:block text-sm text-gray-400">
@@ -83,7 +83,7 @@ export function JobCard(props: {
           {props.job.Stack.map((tech, index) => (
             <p
               key={index}
-              className="flex  rounded-full  px-2 py-0.5 border bg-[#363b45]/50 border-blue-600/50"
+              className="flex  rounded-full  px-2 py-0.5 border bg-[var(--color-surface-alt)]/50 border-blue-600/50"
             >
               {tech}
             </p>

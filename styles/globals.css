@@ -1,8 +1,57 @@
 
 @import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+
+  --color-bg-start: #1f242b;
+  --color-bg-end: #16222a;
+  --color-surface: #1f242b;
+  --color-surface-alt: #363b45;
+  --color-surface-elevated: #16222a;
+  --color-border: #2a3040;
+  --color-hover: rgba(255, 255, 255, 0.05);
+  --color-grid-line: rgba(155, 155, 155, 0.04);
+  --color-mouse-glow: rgba(155, 155, 155, 0.07);
+
+  --color-text-primary: #e1e4eb;
+  --color-text-secondary: #a0a8b8;
+  --color-text-tertiary: #444955;
+  --color-text-quote: #7a8494;
+  --color-text-em: #c0c8d8;
+  --color-code-bg: #1a1f26;
+
+  --color-accent: #ffa001;
+  --color-accent-contrast: #16222a;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --color-bg-start: #f4f5f7;
+  --color-bg-end: #e7eaef;
+  --color-surface: #ffffff;
+  --color-surface-alt: #e9ecf1;
+  --color-surface-elevated: #ffffff;
+  --color-border: #d7dbe3;
+  --color-hover: rgba(15, 23, 42, 0.04);
+  --color-grid-line: rgba(15, 23, 42, 0.05);
+  --color-mouse-glow: rgba(15, 23, 42, 0.06);
+
+  --color-text-primary: #1a1f26;
+  --color-text-secondary: #4b5563;
+  --color-text-tertiary: #6b7280;
+  --color-text-quote: #6b7280;
+  --color-text-em: #374151;
+  --color-code-bg: #eef0f4;
+
+  --color-accent: #c46a00;
+  --color-accent-contrast: #ffffff;
+}
+
 body {
-  background: linear-gradient(135deg, #1f242b, #16222a);
-  background-attachment: fixed;  
+  background: linear-gradient(135deg, var(--color-bg-start), var(--color-bg-end));
+  background-attachment: fixed;
   margin: 0;
   padding: 0;
 }
@@ -10,10 +59,10 @@ body {
 .bg-grid {
   background-image: linear-gradient(
       to right,
-      rgba(155, 155, 155, 0.04) 1px,
+      var(--color-grid-line) 1px,
       transparent 1px
     ),
-    linear-gradient(to bottom, rgba(155, 155, 155, 0.04) 1px, transparent 1px);
+    linear-gradient(to bottom, var(--color-grid-line) 1px, transparent 1px);
   background-size: 45px 45px; /* Adjust the size for finer or coarser grid */
   position: absolute;
   top: 0;

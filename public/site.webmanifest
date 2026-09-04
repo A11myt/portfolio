@@ -1,0 +1,16 @@
+{
+  "name": "Jason Johnson - Portfolio",
+  "short_name": "J. Johnson",
+  "description": "Jason Johnson's portfolio website — Full Stack Developer projects, experience and skills.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1f242b",
+  "theme_color": "#1f242b",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "any",
+      "type": "image/x-icon"
+    }
+  ]
+}

@@ -27,7 +27,10 @@ export default function Home({ jobs, projects }: HomeProps) {
   useEffect(() => {
     if (typeof window !== "undefined") {
       const hash = window.location.hash;
-      setLocationHash(hash);
+      // Syncing from an external source (the URL) once on mount; this can't
+      // be a lazy initial state because the server has no window.location.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setLocationHash(hash || "#about");
       if (hash) {
         const element = document.getElementById(hash.replace("#", ""));
         if (element) {
@@ -43,7 +46,7 @@ export default function Home({ jobs, projects }: HomeProps) {
     if (element) {
       element.scrollIntoView({ behavior: "smooth" });
       setTimeout(() => {
-        window.history.replaceState(null, hash);
+        window.history.replaceState(null, "", hash);
       }, 300);
     }
   };
@@ -61,7 +64,7 @@ export default function Home({ jobs, projects }: HomeProps) {
             if (entry.isIntersecting) {
               const id = entry.target.getAttribute("id");
               if (id && `#${id}` !== window.location.hash) {
-                window.history.replaceState(null, `#${id}`);
+                window.history.replaceState(null, "", `#${id}`);
                 setLocationHash(`#${id}`);
               }
             }

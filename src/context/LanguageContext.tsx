@@ -34,6 +34,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const queryLang = router.query.lang;
     if (isLanguage(queryLang)) {
+      // Syncing from external sources (URL / localStorage) that don't exist
+      // during SSR, so this can't be lazy initial state.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLanguageState(queryLang);
       try {
         window.localStorage.setItem(STORAGE_KEY, queryLang);
@@ -47,7 +50,6 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         setLanguageState(stored);
       }
     } catch {}
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router.query.lang]);
 
   const setLanguage = (next: Language) => {

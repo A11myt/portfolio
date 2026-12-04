@@ -1,15 +1,12 @@
 "use client";
 import React from "react";
-import { useState, useEffect } from "react";
 import Image from "next/image";
 import { GithubProject, Language, Job } from "../types/Types";
 
 export function ProjectCard(props: { repo: GithubProject; lang: Language }) {
-  const [description, setDescription] = useState<string>("");
-
-  useEffect(() => {
-    setDescription(props.repo.Description[props.lang]);
-  }, [props.repo.Description, props.lang]);
+  // Derived during render (not via useEffect) so the description is part of
+  // the statically generated HTML instead of popping in after hydration.
+  const description = props.repo.Description[props.lang] ?? "";
 
   const truncatedDescription =
     description.length > 255
@@ -54,11 +51,7 @@ export function JobCard(props: {
   lang: Language;
   onClick: () => void;
 }) {
-  const [description, setDescription] = useState<string>("");
-
-  useEffect(() => {
-    setDescription(props.job.Description[props.lang]);
-  }, [props.job.Description, props.lang]);
+  const description = props.job.Description[props.lang] ?? "";
 
   const truncatedDescription =
     description.length > 255

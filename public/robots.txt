@@ -2,6 +2,5 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /api
-Disallow: /privacy
 
 Sitemap: https://www.jjohnsonportfolio.de/sitemap.xml

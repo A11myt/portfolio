@@ -10,6 +10,7 @@ import ThemeToggle from '@/src/components/ThemeToggle';
 import { useLanguage } from '@/src/context/LanguageContext';
 import { getProjects } from '@/src/lib/content';
 import Seo from '@/src/components/Seo';
+import LegalLinks from '@/src/components/Legal/LegalLinks';
 
 type IndexProps = {
   projects: GithubProject[];
@@ -86,6 +87,9 @@ export default function Index({ projects: repos }: IndexProps) {
                 </tbody>
               </table>
             </div>
+            <footer className="pb-12">
+              <LegalLinks lang={language} />
+            </footer>
             <div className="z-10 fixed right-4 top-4 flex items-center gap-4">
               <ThemeToggle />
               <FontAwesomeIcon

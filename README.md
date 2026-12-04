@@ -29,9 +29,10 @@ escapen!) und `SESSION_SECRET` stehen in `.env.example`.
 
 ```bash
 npm run lint
+npm test          # Vitest-Unit-Tests
 npx tsc --noEmit
 npm run build
 ```
 
-Es gibt (noch) keine automatisierten Tests. Details zur Architektur stehen in [`CLAUDE.md`](./CLAUDE.md),
+Die Unit-Tests (Vitest, `tests/`) decken Hilfsfunktionen ab (Auth, Validierung, Datumsformat, Sortierung); Komponenten- und E2E-Tests fehlen noch. Details zur Architektur stehen in [`CLAUDE.md`](./CLAUDE.md),
 Ideen und Prioritäten in [`docs/ROADMAP.md`](./docs/ROADMAP.md).

@@ -139,6 +139,10 @@ backup“ schickt beide Listen über die normalen PUT-Routen (also gleiche
 Prüfung + Revalidierung). Unit-Tests für das Backup-Format und die neuen
 Routen (77 gesamt), 3 neue E2E-Tests (28 gesamt, 2× grün).
 
+Nachtrag Review: Wird während eines laufenden Speicherns weiter editiert,
+bleiben diese Änderungen jetzt erhalten (vorher hätte das Übernehmen der
+getrimmten Werte sie überschrieben bzw. bei neuem Eintrag abstürzen lassen).
+
 **Vorhaben komplett.** Offen sind nur die Fragen oben. Ideen für später (nicht
 Teil dieses Vorhabens): Kontaktformular im Browser testen (Resend-Fake),
 Admin-Texte auf Deutsch, Bild-Upload statt Pfad eintippen.

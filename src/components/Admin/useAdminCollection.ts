@@ -144,19 +144,27 @@ export function useAdminCollection<T>({
     }
     setSaving(true);
     setMessage(null);
+    const sent = items;
+    const sentSnapshot = currentSnapshot;
     try {
       const res = await fetch(endpoint, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(items),
+        body: sentSnapshot,
       });
       if (!res.ok) {
         setSavedOk(false);
         setMessage(await saveErrorMessage(res));
         return;
       }
-      const stored = normalize(items);
-      setRows((prev) => prev.map((row, i) => ({ ...row, item: stored[i] })));
+      const stored = normalize(sent);
+      // Show the trimmed values - unless the user kept editing while the
+      // request was in flight; then keep their newer edits (still dirty).
+      setRows((prev) =>
+        JSON.stringify(prev.map((r) => r.item)) === sentSnapshot
+          ? prev.map((row, i) => ({ ...row, item: stored[i] }))
+          : prev,
+      );
       setSavedSnapshot(JSON.stringify(stored));
       setLastRemoved(null);
       setSavedOk(true);

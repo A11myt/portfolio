@@ -10,6 +10,7 @@ export default function Owner(props: {
   location: string;
   language: string;
   handleItemClick: (hash: string) => void;
+  showContact?: boolean;
 }) {
   const windowLocation = props.location;
 
@@ -32,6 +33,8 @@ export default function Owner(props: {
             ? labels[1]
             : windowLocation === "#projects"
             ? labels[2]
+            : windowLocation === "#contact"
+            ? labels[4]
             : ""}
         </div>
       </div>
@@ -63,6 +66,17 @@ export default function Owner(props: {
           />
           {labels[2]}
         </li>
+        {props.showContact && (
+          <li
+            className="flex items-center gap-2 cursor-pointer"
+            onClick={() => props.handleItemClick("#contact")}
+          >
+            <hr
+              className={`duration-300 ${props.location === "#contact" ? "w-10" : "w-4"}`}
+            />
+            {labels[4]}
+          </li>
+        )}
       </ul>
 
       <div className="flex flex-col gap-4">
@@ -90,6 +104,6 @@ export default function Owner(props: {
 
 
 const labelStore = {
-  de: ["Über mich", "Erfahrung", "Projekte", "Manifest"],
-  en: ["About", "Experience", "Projects", "Manifest"],
+  de: ["Über mich", "Erfahrung", "Projekte", "Manifest", "Kontakt"],
+  en: ["About", "Experience", "Projects", "Manifest", "Contact"],
 };

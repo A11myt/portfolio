@@ -18,3 +18,10 @@ Punkte, die Claude nicht selbst entscheiden oder erledigen soll.
       Rand in der Akzentfarbe (Orange) statt Blau, damit Hell/Dunkel konsistent
       sind. Wenn Blau gewollt war, sag Bescheid – dann bekommt es eine eigene
       `--color-*`-Variable.
+- [ ] **Vercel-Deploy schlägt fehl** – auch auf `main` (seit `16d02d2`, inkl.
+      deinem Merge `20389a4`); letzter erfolgreicher Deploy war `bdca645`.
+      Lokal laufen `npm ci` + `npm run build` sauber durch (Node 24). Claude hat
+      keinen Vercel-Zugang: bitte `npx vercel inspect <deployment> --logs`
+      ansehen (Link im PR-Check). Mögliche Ursachen: Env-Variablen
+      (`REDIS_REST_*`, `ADMIN_PASSWORD_HASH`, `SESSION_SECRET`), Node-Version
+      im Projekt, Account-/Team-Limits.

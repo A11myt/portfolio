@@ -34,7 +34,7 @@ export default function Modal(props: {
                 {props.job.Stack.map((tech, index) => (
                   <p
                     key={index}
-                    className="flex  rounded-full px-2 py-0.5 border bg-[var(--color-surface-alt)]/50 border-blue-600/50"
+                    className="flex  rounded-full px-2 py-0.5 border bg-[var(--color-surface-alt)]/50 border-[var(--color-accent)]/50"
                   >
                     {tech}
                   </p>

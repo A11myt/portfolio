@@ -4,9 +4,10 @@ import { GetStaticProps } from 'next';
 import Link from 'next/link';
 import { DateConverter } from '@/src/utils/DateConverter';
 import { sortProjectsByYear } from '@/src/utils/projectYear';
-import { faArrowLeft, faLanguage, faArrowDownWideShort, faArrowUpWideShort, } from '@fortawesome/free-solid-svg-icons';
+import { faArrowLeft, faArrowDownWideShort, faArrowUpWideShort } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import ThemeToggle from '@/src/components/ThemeToggle';
+import LanguageToggle from '@/src/components/LanguageToggle';
 import { useLanguage } from '@/src/context/LanguageContext';
 import { getProjects } from '@/src/lib/content';
 import Seo from '@/src/components/Seo';
@@ -17,7 +18,7 @@ type IndexProps = {
 };
 
 export default function Index({ projects: repos }: IndexProps) {
-  const { language, toggleLanguage } = useLanguage();
+  const { language } = useLanguage();
   const labels = language == 'de' ? labelStore.de : labelStore.en;
 
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
@@ -50,16 +51,27 @@ export default function Index({ projects: repos }: IndexProps) {
               <table className="w-full border-collapse">
                 <thead>
                   <tr className="font-bold text-left border-b border-[var(--color-text-primary)] backdrop-blur bg-[var(--color-surface)]/50">
-                    <th className="flex col items-center px-3 py-4 gap-2 cursor-pointer" onClick={toggleSortOrder}>
-                      {labels[2]}
-                      <FontAwesomeIcon
-                        icon={sortOrder == 'asc' ? faArrowUpWideShort : faArrowDownWideShort}
-                      />{' '}
+                    <th
+                      scope="col"
+                      className="px-3 py-4"
+                      aria-sort={sortOrder === 'asc' ? 'ascending' : 'descending'}
+                    >
+                      <button
+                        type="button"
+                        onClick={toggleSortOrder}
+                        className="flex items-center gap-2 font-bold cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
+                      >
+                        {labels[2]}
+                        <FontAwesomeIcon
+                          icon={sortOrder == 'asc' ? faArrowUpWideShort : faArrowDownWideShort}
+                          aria-hidden="true"
+                        />
+                      </button>
                     </th>
-                    <th className="px-3 py-4">{labels[3]}</th>
-                    <th className="px-3 py-4">{labels[4]}</th>
-                    <th className="px-3 py-4">{labels[5]}</th>
-                    <th className="px-3 py-4">{labels[6]}</th>
+                    <th scope="col" className="px-3 py-4">{labels[3]}</th>
+                    <th scope="col" className="px-3 py-4">{labels[4]}</th>
+                    <th scope="col" className="px-3 py-4">{labels[5]}</th>
+                    <th scope="col" className="px-3 py-4">{labels[6]}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -77,7 +89,7 @@ export default function Index({ projects: repos }: IndexProps) {
                           href={repo.Link}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-blue-500 hover:underline"
+                          className="text-[var(--color-accent)] hover:underline"
                         >
                           {repo.Link}
                         </a>
@@ -92,11 +104,7 @@ export default function Index({ projects: repos }: IndexProps) {
             </footer>
             <div className="z-10 fixed right-4 top-4 flex items-center gap-4">
               <ThemeToggle />
-              <FontAwesomeIcon
-                icon={faLanguage}
-                className="h-10 cursor-pointer"
-                onClick={() => toggleLanguage()}
-              />
+              <LanguageToggle />
             </div>
           </div>
         </div>

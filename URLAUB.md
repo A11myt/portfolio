@@ -29,7 +29,7 @@ Sicherheit ?→4. Deckt die offenen Todos `7d35f2` (Feldvalidierung),
 - [x] **1. Feldvalidierung** – gemeinsames Regelmodul (`src/lib/contentRules.ts`)
       für Client und Server, Fehler direkt am Feld, „Save All“ blockiert bei
       Fehlern, API liefert 400 mit Feldfehlern. Unit-Tests.
-- [ ] **2. Playwright-Smoke (`npm run e2e`)** – Startseite lädt ohne
+- [x] **2. Playwright-Smoke (`npm run e2e`)** – Startseite lädt ohne
       Konsolenfehler, Sprache/Theme per Tastatur, Hash-Navigation,
       `/admin` → Login-Redirect. In `docs/ci/ci.yml` aufnehmen.
 - [ ] **3. Admin-E2E mit Fake-Upstash** – kleiner lokaler HTTP-Server, der die
@@ -78,4 +78,17 @@ Regelverstößen mit 400 + `{ error, fieldErrors }`. Neue Farbvariable
 `--color-danger` (statt hartem `red-400`, das auf Hell zu blass war). Ein
 Unit-Test stellt sicher, dass der JSON-Seed alle Regeln erfüllt. Im Browser
 geprüft (Login mit Test-Hash, Feldfehler, Fokus aufs erste Fehlerfeld).
-Nächster Schritt: Meilenstein 2 (Playwright-Setup).
+
+Meilenstein 2 fertig: `@playwright/test` 1.65.2 (passt zum Chromium 1255 im
+Box-Cache), `playwright.config.ts` startet `next start` auf Port 4310 mit
+Wegwerf-Admin-Passwort, `e2e/public.spec.ts` mit 14 Tests (Startseite ohne
+Konsolenfehler, Sprache/Theme per Tastatur inkl. Reload, `?lang=en`,
+Sektions-Navigation + Deep-Link, `/projects` sortieren, Rechtsseiten,
+`/manifest`, 404, Admin-Redirect/401/falsches Passwort). 3× wiederholt ohne
+Flake. Dabei behoben: Die Sektions-Navigation waren `<li onClick>` (nicht per
+Tastatur erreichbar) – jetzt `<nav>` mit echten `<a href="#…">` und
+`aria-current`. CI-Vorlage installiert Chromium und lädt bei Fehlern den
+Report hoch.
+Stolperstein: `npm run e2e` braucht vorher `npm run build` (bewusst, damit
+gegen den Produktionsbuild getestet wird).
+Nächster Schritt: Meilenstein 3 (Fake-Upstash + Admin-E2E).

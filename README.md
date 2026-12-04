@@ -32,17 +32,20 @@ npm run lint
 npm test          # Vitest-Unit-Tests
 npx tsc --noEmit
 npm run build
+npm run e2e       # Playwright-Browsertests gegen den Build
 ```
 
 Die Vitest-Tests (`tests/`) decken Hilfsfunktionen (Auth, Validierung,
 Datumsformat, Sortierung, Kontakt) und die API-Routen (`/api/admin/*`,
-`/api/contact`, mit gemocktem Redis und `fetch`) ab; Komponenten- und
-E2E-Tests fehlen noch.
+`/api/contact`, mit gemocktem Redis und `fetch`) ab. Die Playwright-Tests
+(`e2e/`) prüfen im echten Browser Startseite, Sprache/Theme per Tastatur,
+Hash-Navigation, Unterseiten und das Admin-Gate; Playwright startet dafür
+selbst `next start` auf Port 4310 mit einem Wegwerf-Admin-Passwort.
 
 ## CI und Deploy
 
 - **CI:** Eine fertige GitHub-Actions-Vorlage liegt in
-  [`docs/ci/ci.yml`](./docs/ci/ci.yml) (lint, test, tsc, build auf Node 24).
+  [`docs/ci/ci.yml`](./docs/ci/ci.yml) (lint, test, tsc, build, Playwright auf Node 24).
   Aktivieren mit `git mv docs/ci/ci.yml .github/workflows/ci.yml` – der Push
   braucht ein Token mit `workflow`-Scope.
 - **Vercel-Deploy prüfen:** Jeder Push erzeugt ein Vercel-Deployment; der

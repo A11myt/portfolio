@@ -5,10 +5,9 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 
 ## P1 – Bugs / Qualität
 
-- **Tests ausbauen:** Vitest-Unit-Tests für Auth, Validierung, Datumsformat und
-  Sortierung sowie die API-Routen gibt es (`npm test`). Fehlt noch:
-  Playwright-Smoke-Test (Startseite lädt, Sprache/Theme umschalten,
-  Hash-Navigation, Login-Redirect von `/admin`).
+- **Tests ausbauen:** Vitest (`npm test`) und Playwright-Smoke (`npm run e2e`)
+  gibt es. Fehlt noch: Admin-Ablauf im Browser (Login, Bearbeiten, Speichern)
+  – geplant im Urlaubsvorhaben, siehe `URLAUB.md`.
 - **CI:** Vorlage liegt in `docs/ci/ci.yml`, muss nur nach
   `.github/workflows/` verschoben werden (Token mit `workflow`-Scope, siehe
   TODO-Jason.md).
@@ -41,3 +40,6 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 - CI-Vorlage `docs/ci/ci.yml`.
 - Admin: Feldvalidierung (Pflichtfelder, `Year` = `MM-YYYY`, Links/Pfade) direkt
   am Feld, dieselben Regeln serverseitig (`src/lib/contentRules.ts`).
+- Playwright-Smoke-Tests (`npm run e2e`), auch in der CI-Vorlage.
+- Sektions-Navigation der Startseite ist per Tastatur bedienbar (echte Links,
+  `aria-current`), Social-Icons haben Namen für Screenreader.

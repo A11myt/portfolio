@@ -10,5 +10,12 @@ export default defineConfig([
     // context.getFilename() API and crashes under ESLint 10; pin it instead.
     settings: { react: { version: "19.2" } },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
+  globalIgnores([
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+    "playwright-report/**",
+    "test-results/**",
+  ]),
 ]);

@@ -15,6 +15,12 @@ export default function Owner(props: {
   const windowLocation = props.location;
 
   const labels = props.language === "de" ? labelStore.de : labelStore.en;
+  const navItems = [
+    { hash: "#about", label: labels[0] },
+    { hash: "#experience", label: labels[1] },
+    { hash: "#projects", label: labels[2] },
+    ...(props.showContact ? [{ hash: "#contact", label: labels[4] }] : []),
+  ];
 
   return (
     <div className="lg:sticky pt-8 md:pt-0 lg:top-0 lg:flex lg:max-h-screen lg:w-full lg:flex-col lg:justify-between lg:py-24">
@@ -38,56 +44,43 @@ export default function Owner(props: {
             : ""}
         </div>
       </div>
-      <ul className="hidden lg:visible lg:pb-10 lg:gap-y-4 lg:flex lg:flex-col">
-        <li
-          className="flex items-center gap-2 cursor-pointer"
-          onClick={() => props.handleItemClick("#about")}
-        >
-          <hr
-            className={`duration-300 ${props.location === "#about" ? "w-10" : "w-4"}`}
-          />
-          {labels[0]}
-        </li>
-        <li
-          className="flex items-center gap-2 cursor-pointer"
-          onClick={() => props.handleItemClick("#experience")}
-        >
-          <hr
-            className={`duration-300 ${props.location === "#experience" ? "w-10" : "w-4"}`}
-          />
-          {labels[1]}
-        </li>
-        <li
-          className="flex items-center gap-2 cursor-pointer"
-          onClick={() => props.handleItemClick("#projects")}
-        >
-          <hr
-            className={`duration-300 ${props.location === "#projects" ? "w-10" : "w-4"}`}
-          />
-          {labels[2]}
-        </li>
-        {props.showContact && (
-          <li
-            className="flex items-center gap-2 cursor-pointer"
-            onClick={() => props.handleItemClick("#contact")}
-          >
-            <hr
-              className={`duration-300 ${props.location === "#contact" ? "w-10" : "w-4"}`}
-            />
-            {labels[4]}
-          </li>
-        )}
-      </ul>
+      <nav aria-label={labels[5]} className="hidden lg:visible lg:block">
+        <ul className="lg:pb-10 lg:gap-y-4 lg:flex lg:flex-col">
+          {navItems.map(({ hash, label }) => {
+            const active = props.location === hash;
+            return (
+              <li key={hash}>
+                {/* Real links: focusable, work without JS; the click handler
+                    only swaps the jump for the smooth, observer-safe scroll. */}
+                <a
+                  href={hash}
+                  aria-current={active ? "location" : undefined}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    props.handleItemClick(hash);
+                  }}
+                  className="flex items-center gap-2 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
+                >
+                  <hr
+                    className={`duration-300 ${active ? "w-10" : "w-4"}`}
+                  />
+                  {label}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
 
       <div className="flex flex-col gap-4">
         <div className="flex gap-4">
-          <a href="https://github.com/A11myt">
+          <a href="https://github.com/A11myt" aria-label="GitHub">
             <FontAwesomeIcon icon={faGithub} className="h-8" />
           </a>
-          <a href="https://www.linkedin.com/in/jason-johnson-8b305b82/">
+          <a href="https://www.linkedin.com/in/jason-johnson-8b305b82/" aria-label="LinkedIn">
             <FontAwesomeIcon icon={faLinkedin} className="h-8" />
           </a>
-          <a href="https://www.instagram.com/jason_jo94">
+          <a href="https://www.instagram.com/jason_jo94" aria-label="Instagram">
             <FontAwesomeIcon icon={faInstagram} className="h-8" />
           </a>
         </div>
@@ -104,6 +97,6 @@ export default function Owner(props: {
 
 
 const labelStore = {
-  de: ["Über mich", "Erfahrung", "Projekte", "Manifest", "Kontakt"],
-  en: ["About", "Experience", "Projects", "Manifest", "Contact"],
+  de: ["Über mich", "Erfahrung", "Projekte", "Manifest", "Kontakt", "Abschnitte"],
+  en: ["About", "Experience", "Projects", "Manifest", "Contact", "Sections"],
 };

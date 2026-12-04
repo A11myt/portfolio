@@ -44,5 +44,7 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 - Admin: „Ungespeichert“-Anzeige, Rückfrage vor dem Verlassen, verständliche
   Fehlermeldungen (auch bei abgelaufener Sitzung), „View on site“-Link nach
   dem Speichern.
+- Admin: Einträge per ↑/↓ sortieren, Löschen mit „Undo“, einklappbare Karten
+  mit Kurzfassung.
 - Sektions-Navigation der Startseite ist per Tastatur bedienbar (echte Links,
   `aria-current`), Social-Icons haben Namen für Screenreader.

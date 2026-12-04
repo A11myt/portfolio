@@ -11,6 +11,8 @@ export default function SaveBar({
   message,
   viewHref,
   savedOk,
+  removedLabel,
+  onUndo,
 }: {
   onAdd: () => void;
   onSave: () => void;
@@ -19,6 +21,9 @@ export default function SaveBar({
   message: string | null;
   viewHref: string;
   savedOk: boolean;
+  /** Name of the last deleted entry; shows an Undo button while set. */
+  removedLabel: string | null;
+  onUndo: () => void;
 }) {
   return (
     <div className="sticky bottom-0 -mx-2 flex flex-wrap items-center gap-4 border-t border-[var(--color-border)] bg-[var(--color-surface)]/90 px-2 py-3 backdrop-blur">
@@ -44,6 +49,18 @@ export default function SaveBar({
             className="inline-block h-2 w-2 rounded-full bg-[var(--color-accent)]"
           />
           Unsaved changes
+        </span>
+      )}
+      {removedLabel !== null && (
+        <span className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
+          Deleted {removedLabel.trim() || "(untitled)"}.
+          <button
+            type="button"
+            onClick={onUndo}
+            className="cursor-pointer rounded border border-[var(--color-border)] px-2 py-0.5 hover:border-[var(--color-accent)]/50"
+          >
+            Undo
+          </button>
         </span>
       )}
       <span role="status" className="text-sm text-[var(--color-text-secondary)]">

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FieldErrors } from "@/src/lib/contentRules";
 import { useEntryErrors } from "./useEntryErrors";
 import { saveErrorMessage } from "./saveErrorMessage";
@@ -6,6 +6,8 @@ import { saveErrorMessage } from "./saveErrorMessage";
 export type LoadState = "loading" | "ready" | "error";
 
 const SAVED = "Saved.";
+
+type Row<T> = { id: number; item: T };
 
 /**
  * State + save logic shared by the admin list editors (Experience, Projects):
@@ -23,13 +25,23 @@ export function useAdminCollection<T>({
   /** Same normalization the API applies, so the form shows what is stored. */
   normalize: (items: T[]) => T[];
 }) {
-  const [items, setItems] = useState<T[]>([]);
+  // Each entry carries a stable id so React keys, "touched" state and
+  // collapsed/expanded cards follow the entry when it moves.
+  const [rows, setRows] = useState<Row<T>[]>([]);
+  const nextId = useRef(0);
   const [savedSnapshot, setSavedSnapshot] = useState("[]");
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [savedOk, setSavedOk] = useState(false);
-  const entryErrors = useEntryErrors(items, validate);
+  const [lastRemoved, setLastRemoved] = useState<{
+    row: Row<T>;
+    index: number;
+  } | null>(null);
+
+  const items = useMemo(() => rows.map((r) => r.item), [rows]);
+  const ids = useMemo(() => rows.map((r) => r.id), [rows]);
+  const entryErrors = useEntryErrors(items, ids, validate);
 
   // Any edit after a successful save makes "Saved." + the view link stale.
   const markEdited = useCallback(() => {
@@ -45,7 +57,7 @@ export function useAdminCollection<T>({
         const data = (await res.json()) as T[];
         if (!Array.isArray(data)) throw new Error("Unexpected response");
         if (cancelled) return;
-        setItems(data);
+        setRows(data.map((item) => ({ id: nextId.current++, item })));
         setSavedSnapshot(JSON.stringify(data));
         setLoadState("ready");
       })
@@ -73,33 +85,52 @@ export function useAdminCollection<T>({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  const update = useCallback(
-    (index: number, patch: Partial<T>) => {
-      markEdited();
-      setItems((prev) =>
-        prev.map((item, i) => (i === index ? { ...item, ...patch } : item)),
-      );
-    },
-    [markEdited],
-  );
+  const update = (index: number, patch: Partial<T>) => {
+    markEdited();
+    setRows((prev) =>
+      prev.map((row, i) =>
+        i === index ? { ...row, item: { ...row.item, ...patch } } : row,
+      ),
+    );
+  };
 
-  const add = useCallback(
-    (blank: T) => {
-      markEdited();
-      setItems((prev) => [...prev, blank]);
-    },
-    [markEdited],
-  );
+  const add = (blank: T) => {
+    markEdited();
+    setRows((prev) => [...prev, { id: nextId.current++, item: blank }]);
+  };
 
-  const { resetTouched } = entryErrors;
-  const remove = useCallback(
-    (index: number) => {
-      markEdited();
-      setItems((prev) => prev.filter((_, i) => i !== index));
-      resetTouched();
-    },
-    [markEdited, resetTouched],
-  );
+  /** Swaps an entry with its neighbour; out-of-range moves are ignored. */
+  const move = (index: number, delta: -1 | 1) => {
+    const target = index + delta;
+    if (target < 0 || target >= rows.length) return;
+    markEdited();
+    setRows((prev) => {
+      const next = [...prev];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  };
+
+  const remove = (index: number) => {
+    const row = rows[index];
+    if (!row) return;
+    markEdited();
+    setLastRemoved({ row, index });
+    setRows((prev) => prev.filter((r) => r.id !== row.id));
+  };
+
+  /** Puts the last deleted entry back where it was. */
+  const undoRemove = () => {
+    if (!lastRemoved) return;
+    const { row, index } = lastRemoved;
+    markEdited();
+    setLastRemoved(null);
+    setRows((prev) => {
+      const next = [...prev];
+      next.splice(Math.min(index, next.length), 0, row);
+      return next;
+    });
+  };
 
   const save = async () => {
     const { errorCount, revealAll } = entryErrors;
@@ -125,8 +156,9 @@ export function useAdminCollection<T>({
         return;
       }
       const stored = normalize(items);
-      setItems(stored);
+      setRows((prev) => prev.map((row, i) => ({ ...row, item: stored[i] })));
       setSavedSnapshot(JSON.stringify(stored));
+      setLastRemoved(null);
       setSavedOk(true);
       setMessage(SAVED);
     } catch {
@@ -139,6 +171,7 @@ export function useAdminCollection<T>({
 
   return {
     items,
+    ids,
     loadState,
     dirty,
     saving,
@@ -147,8 +180,12 @@ export function useAdminCollection<T>({
     update,
     add,
     remove,
+    move,
+    undoRemove,
+    lastRemoved: lastRemoved ? lastRemoved.row.item : null,
     save,
     errorFor: entryErrors.errorFor,
+    visibleErrorCount: entryErrors.visibleErrorCount,
     touch: entryErrors.touch,
   };
 }

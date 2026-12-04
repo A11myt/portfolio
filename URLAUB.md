@@ -38,7 +38,7 @@ Sicherheit ?→4. Deckt die offenen Todos `7d35f2` (Feldvalidierung),
 - [x] **4. Kein Datenverlust beim Bearbeiten** – „Ungespeichert“-Anzeige,
       Warnung bei Seitenwechsel/Tab schließen, Server-Fehlertexte sichtbar,
       nach Speichern „Auf der Seite ansehen“-Link.
-- [ ] **5. Sortieren & sicheres Löschen** – Einträge hoch/runter schieben,
+- [x] **5. Sortieren & sicheres Löschen** – Einträge hoch/runter schieben,
       Löschen mit „Rückgängig“, einklappbare Karten mit Kurzfassung.
 - [ ] **6. Sicherung & Status** – Dashboard zeigt, ob Redis konfiguriert ist
       und ob Inhalte aus Redis oder dem Seed kommen; JSON-Export und -Import
@@ -112,4 +112,13 @@ Vorgehen. Nach dem Speichern übernimmt das Formular die getrimmten Werte.
 4 neue E2E-Tests (insgesamt 22), 3× hintereinander grün.
 Stolperstein: `--repeat-each` mit mehreren Workern auf `admin.spec.ts` teilt
 sich den Fake-Store und ist daher nicht aussagekräftig (im Kommentar notiert).
-Nächster Schritt: Meilenstein 5 (Sortieren & sicheres Löschen).
+
+Meilenstein 5 fertig: `EntryCard` (einklappbar, Kurzfassung Name + Jahr bzw.
+Firma + Zeitraum, ↑/↓, Delete; Karten mit sichtbaren Fehlern gehen beim
+Speichern automatisch auf), „Collapse all/Expand all“, Löschen mit „Undo“ in
+der Speicherleiste. Der Hook führt jetzt stabile IDs je Eintrag, damit Fokus,
+„touched“ und Auf/Zu beim Verschieben am Eintrag bleiben. Dabei gefunden und
+behoben: Landet ein Eintrag ganz oben, wird sein ↑ deaktiviert und der Fokus
+fiel auf `<body>` – jetzt springt er auf ↓. 3 neue E2E-Tests (insgesamt 25,
+3× grün). „Log out“ in der Sidebar hat jetzt lesbaren Kontrast.
+Nächster Schritt: Meilenstein 6 (Dashboard-Status + JSON-Export/-Import).

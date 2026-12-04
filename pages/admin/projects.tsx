@@ -3,6 +3,10 @@ import AdminLayout from "@/src/components/Admin/AdminLayout";
 import TagPickerField from "@/src/components/Admin/TagPickerField";
 import Field from "@/src/components/Admin/Field";
 import SaveBar from "@/src/components/Admin/SaveBar";
+import EntryCard, {
+  CollapseControls,
+  useCollapsed,
+} from "@/src/components/Admin/EntryCard";
 import { useAdminCollection } from "@/src/components/Admin/useAdminCollection";
 import { validateProject } from "@/src/lib/contentRules";
 import { normalizeProjects } from "@/src/lib/validation";
@@ -22,6 +26,7 @@ const blankProject = (): GithubProject => ({
 export default function AdminProjects() {
   const {
     items: projects,
+    ids,
     loadState,
     dirty,
     saving,
@@ -30,14 +35,19 @@ export default function AdminProjects() {
     update,
     add,
     remove,
+    move,
+    undoRemove,
+    lastRemoved,
     save,
     errorFor,
+    visibleErrorCount,
     touch,
   } = useAdminCollection<GithubProject>({
     endpoint: "/api/admin/projects",
     validate: validateProject,
     normalize: normalizeProjects,
   });
+  const cards = useCollapsed();
 
   const builtWithOptions = useMemo(
     () =>
@@ -64,26 +74,29 @@ export default function AdminProjects() {
   return (
     <AdminLayout title="Projects" dirty={dirty}>
       <div className="mx-auto flex max-w-3xl flex-col gap-6">
-        <h1 className="text-3xl font-bold">Projects</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold">Projects</h1>
+          <CollapseControls
+            onCollapseAll={() => cards.collapseAll(ids)}
+            onExpandAll={cards.expandAll}
+          />
+        </div>
 
         <div className="flex flex-col gap-6">
           {projects.map((project, index) => (
-            <div
-              key={index}
-              className="flex flex-col gap-3 rounded border border-[var(--color-border)] bg-[var(--color-surface)]/50 p-4"
+            <EntryCard
+              key={ids[index]}
+              bodyId={`project-${ids[index]}-fields`}
+              index={index}
+              total={projects.length}
+              title={project.Name}
+              subtitle={project.Year}
+              errorCount={visibleErrorCount(index)}
+              open={cards.isOpen(ids[index])}
+              onToggle={() => cards.toggle(ids[index])}
+              onMove={(delta) => move(index, delta)}
+              onDelete={() => remove(index)}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-[var(--color-text-tertiary)]">
-                  Entry {index + 1}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => remove(index)}
-                  className="text-sm text-[var(--color-danger)] hover:underline cursor-pointer"
-                >
-                  Delete
-                </button>
-              </div>
               <div className="grid grid-cols-2 gap-3">
                 <Field
                   id={`project-${index}-Year`}
@@ -170,7 +183,7 @@ export default function AdminProjects() {
                 />
                 Show on homepage
               </label>
-            </div>
+            </EntryCard>
           ))}
         </div>
 
@@ -181,6 +194,10 @@ export default function AdminProjects() {
           dirty={dirty}
           message={message}
           savedOk={savedOk}
+          removedLabel={
+            lastRemoved ? lastRemoved.Name : null
+          }
+          onUndo={undoRemove}
           viewHref="/projects"
         />
       </div>

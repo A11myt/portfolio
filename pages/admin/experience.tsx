@@ -3,6 +3,10 @@ import AdminLayout from "@/src/components/Admin/AdminLayout";
 import TagPickerField from "@/src/components/Admin/TagPickerField";
 import Field from "@/src/components/Admin/Field";
 import SaveBar from "@/src/components/Admin/SaveBar";
+import EntryCard, {
+  CollapseControls,
+  useCollapsed,
+} from "@/src/components/Admin/EntryCard";
 import { useAdminCollection } from "@/src/components/Admin/useAdminCollection";
 import { validateJob } from "@/src/lib/contentRules";
 import { normalizeJobs } from "@/src/lib/validation";
@@ -19,6 +23,7 @@ const blankJob = (): Job => ({
 export default function AdminExperience() {
   const {
     items: jobs,
+    ids,
     loadState,
     dirty,
     saving,
@@ -27,14 +32,19 @@ export default function AdminExperience() {
     update,
     add,
     remove,
+    move,
+    undoRemove,
+    lastRemoved,
     save,
     errorFor,
+    visibleErrorCount,
     touch,
   } = useAdminCollection<Job>({
     endpoint: "/api/admin/experience",
     validate: validateJob,
     normalize: normalizeJobs,
   });
+  const cards = useCollapsed();
 
   const stackOptions = useMemo(
     () =>
@@ -61,26 +71,29 @@ export default function AdminExperience() {
   return (
     <AdminLayout title="Experience" dirty={dirty}>
       <div className="mx-auto flex max-w-3xl flex-col gap-6">
-        <h1 className="text-3xl font-bold">Experience</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold">Experience</h1>
+          <CollapseControls
+            onCollapseAll={() => cards.collapseAll(ids)}
+            onExpandAll={cards.expandAll}
+          />
+        </div>
 
         <div className="flex flex-col gap-6">
           {jobs.map((job, index) => (
-            <div
-              key={index}
-              className="flex flex-col gap-3 rounded border border-[var(--color-border)] bg-[var(--color-surface)]/50 p-4"
+            <EntryCard
+              key={ids[index]}
+              bodyId={`job-${ids[index]}-fields`}
+              index={index}
+              total={jobs.length}
+              title={job.Company}
+              subtitle={job.Belonging}
+              errorCount={visibleErrorCount(index)}
+              open={cards.isOpen(ids[index])}
+              onToggle={() => cards.toggle(ids[index])}
+              onMove={(delta) => move(index, delta)}
+              onDelete={() => remove(index)}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-[var(--color-text-tertiary)]">
-                  Entry {index + 1}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => remove(index)}
-                  className="text-sm text-[var(--color-danger)] hover:underline cursor-pointer"
-                >
-                  Delete
-                </button>
-              </div>
               <Field
                 id={`job-${index}-Company`}
                 label="Company"
@@ -140,7 +153,7 @@ export default function AdminExperience() {
                 onBlur={() => touch(index, "EmployeeReferences")}
                 error={errorFor(index, "EmployeeReferences")}
               />
-            </div>
+            </EntryCard>
           ))}
         </div>
 
@@ -151,6 +164,10 @@ export default function AdminExperience() {
           dirty={dirty}
           message={message}
           savedOk={savedOk}
+          removedLabel={
+            lastRemoved ? lastRemoved.Company : null
+          }
+          onUndo={undoRemove}
           viewHref="/#experience"
         />
       </div>

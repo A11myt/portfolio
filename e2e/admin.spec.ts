@@ -208,3 +208,77 @@ test.describe("unsaved changes", () => {
     await expect(page.getByRole("button", { name: "Save All" })).toHaveCount(0);
   });
 });
+
+test.describe("ordering, delete and collapse", () => {
+  test("moving an entry changes the order on the public page", async ({
+    page,
+    request,
+  }) => {
+    await login(page);
+    await page.goto("/admin/experience");
+    const [first, second] = experienceSeed;
+    await expect(page.getByRole("button", { name: `Move ${first.Company} up` })).toBeDisabled();
+
+    await page.getByRole("button", { name: `Move ${second.Company} up` }).click();
+    await expect(page.locator("#job-0-Company")).toHaveValue(second.Company);
+    await expect(page.locator("#job-1-Company")).toHaveValue(first.Company);
+    // Now first, its "up" is disabled: focus moves to its "down" button
+    // instead of getting lost.
+    await expect(page.getByRole("button", { name: `Move ${second.Company} up` })).toBeDisabled();
+    await expect(page.getByRole("button", { name: `Move ${second.Company} down` })).toBeFocused();
+    // In the middle, focus simply stays on the pressed button.
+    await page.getByRole("button", { name: `Move ${first.Company} down` }).click();
+    await page.getByRole("button", { name: `Move ${first.Company} up` }).click();
+    await expect(page.getByRole("button", { name: `Move ${first.Company} up` })).toBeFocused();
+    await expect(page.locator("#job-1-Company")).toHaveValue(first.Company);
+
+    await page.getByRole("button", { name: "Save All" }).click();
+    await expect(page.getByRole("status")).toHaveText("Saved.");
+    const stored = JSON.parse((await fakeStore(request))["content:experience"]);
+    expect(stored.slice(0, 2).map((j: { Company: string }) => j.Company)).toEqual([
+      second.Company,
+      first.Company,
+    ]);
+
+    await page.goto("/#experience");
+    const companies = page.locator("#experience").getByText(
+      new RegExp(`^(${first.Company}|${second.Company})$`),
+    );
+    await expect(companies.first()).toHaveText(second.Company);
+  });
+
+  test("a deleted entry can be restored with Undo", async ({ page }) => {
+    await login(page);
+    await page.goto("/admin/projects");
+    const victim = projectsSeed[2].Name;
+    await page.getByRole("button", { name: `Delete ${victim.trim()}` }).click();
+    await expect(page.getByText(`Deleted ${victim.trim()}.`)).toBeVisible();
+    await expect(page.getByText("Unsaved changes")).toBeVisible();
+    await expect(page.locator(`#project-${projectsSeed.length - 1}-Name`)).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.locator("#project-2-Name")).toHaveValue(victim.trim());
+    await expect(page.getByText("Unsaved changes")).toBeHidden();
+    await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
+  });
+
+  test("collapsed cards show a summary and reopen on errors", async ({ page }) => {
+    await login(page);
+    await page.goto("/admin/projects");
+    await page.locator("#project-1-Year").fill("bad");
+
+    await page.getByRole("button", { name: "Collapse all" }).click();
+    await expect(page.locator("#project-0-Name")).toHaveCount(0);
+    const firstCard = page.getByRole("button", { expanded: false }).first();
+    await expect(firstCard).toContainText(projectsSeed[0].Name);
+    await expect(firstCard).toContainText(projectsSeed[0].Year);
+
+    await page.getByRole("button", { name: "Save All" }).click();
+    await expect(page.locator("#project-1-Year")).toBeFocused();
+    await expect(page.getByText("1 error", { exact: true })).toBeVisible();
+    await expect(page.locator("#project-0-Name")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Expand all" }).click();
+    await expect(page.locator("#project-0-Name")).toBeVisible();
+  });
+});

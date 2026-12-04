@@ -61,7 +61,7 @@ export default function AdminLayout({
         </div>
         <button
           onClick={handleLogout}
-          className="cursor-pointer rounded px-2 py-2 text-left text-sm text-[var(--color-text-tertiary)] hover:text-[var(--color-accent)]"
+          className="cursor-pointer rounded px-2 py-2 text-left text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-accent)]"
         >
           Log out
         </button>

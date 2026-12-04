@@ -6,8 +6,7 @@ import Experience from "@/src/components/Home/Experience";
 import Projects from "@/src/components/Home/Projects";
 import Contact, { ContactConfig } from "@/src/components/Home/Contact";
 import ThemeToggle from "@/src/components/ThemeToggle";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faLanguage } from "@fortawesome/free-solid-svg-icons";
+import LanguageToggle from "@/src/components/LanguageToggle";
 import { useLanguage } from "@/src/context/LanguageContext";
 import { getExperience, getProjects } from "@/src/lib/content";
 import { getContactConfig } from "@/src/lib/contactConfig";
@@ -30,7 +29,7 @@ export default function Home({ jobs, projects, contact }: HomeProps) {
   const programmaticScroll = useRef(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  const { language, toggleLanguage } = useLanguage();
+  const { language } = useLanguage();
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -163,11 +162,7 @@ export default function Home({ jobs, projects, contact }: HomeProps) {
           </div>
           <div className="z-10 fixed right-4 top-4 flex items-center gap-4">
             <ThemeToggle />
-            <FontAwesomeIcon
-              icon={faLanguage}
-              className="h-10 cursor-pointer"
-              onClick={() => toggleLanguage()}
-            />
+            <LanguageToggle />
           </div>
         </main>
       </div>

@@ -1,8 +1,9 @@
 import { ReactNode } from "react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faLanguage } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import ThemeToggle from "@/src/components/ThemeToggle";
+import LanguageToggle from "@/src/components/LanguageToggle";
 import LegalLinks from "@/src/components/Legal/LegalLinks";
 import { useLanguage } from "@/src/context/LanguageContext";
 
@@ -19,7 +20,7 @@ export default function LegalPageLayout({
   title: string;
   children: ReactNode;
 }) {
-  const { language, toggleLanguage } = useLanguage();
+  const { language } = useLanguage();
   const labels = labelStore[language];
 
   return (
@@ -47,11 +48,7 @@ export default function LegalPageLayout({
 
         <div className="z-10 fixed right-4 top-4 flex items-center gap-4">
           <ThemeToggle />
-          <FontAwesomeIcon
-            icon={faLanguage}
-            className="h-10 cursor-pointer"
-            onClick={() => toggleLanguage()}
-          />
+          <LanguageToggle />
         </div>
       </main>
     </div>

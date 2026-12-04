@@ -11,6 +11,7 @@ import { useLanguage } from "@/src/context/LanguageContext";
 import { getExperience, getProjects } from "@/src/lib/content";
 import { Job, GithubProject } from "@/src/types/Types";
 import Seo from "@/src/components/Seo";
+import LegalLinks from "@/src/components/Legal/LegalLinks";
 import { SITE_URL } from "@/src/lib/seo";
 
 type HomeProps = {
@@ -140,12 +141,13 @@ export default function Home({ jobs, projects }: HomeProps) {
               <section id="projects" title="Projects">
                 <Projects projects={projects} lang={language} />
               </section>
-              <div className="pb-4 xl:pb-24">
+              <footer className="flex flex-col gap-2 pb-4 xl:pb-24">
                 <p>
                   &copy; {new Date().getFullYear()} Jason Johnson. All Rights
                   Reserved.
                 </p>
-              </div>
+                <LegalLinks lang={language} />
+              </footer>
             </div>
           </div>
           <div className="z-10 fixed right-4 top-4 flex items-center gap-4">

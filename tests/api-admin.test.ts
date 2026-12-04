@@ -1,0 +1,171 @@
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import bcrypt from "bcryptjs";
+import { mockRequest, mockResponse } from "./helpers/apiMocks";
+
+// Redis-backed content store is mocked: the routes must never touch it
+// unless the session is valid and the payload passed validation.
+vi.mock("@/src/lib/content", () => ({
+  getExperience: vi.fn(async () => [{ Company: "Seed" }]),
+  saveExperience: vi.fn(async () => {}),
+  getProjects: vi.fn(async () => [{ Name: "Seed" }]),
+  saveProjects: vi.fn(async () => {}),
+}));
+
+import * as content from "@/src/lib/content";
+import { createSessionCookie } from "@/src/lib/auth";
+import experienceHandler from "@/pages/api/admin/experience";
+import projectsHandler from "@/pages/api/admin/projects";
+import loginHandler from "@/pages/api/admin/login";
+
+let sessionCookie: string;
+
+const validJob = {
+  Company: "  Acme  ",
+  Belonging: "2023 - Present",
+  Description: { de: "Text", en: "Text" },
+  Stack: [" React ", "TS"],
+  EmployeeReferences: "",
+};
+
+const validProject = {
+  Year: "03-2026",
+  Name: " Portfolio ",
+  MadeAt: "",
+  Image: "/x.png",
+  Description: { de: "Text", en: "Text" },
+  BuiltWith: ["Next.js "],
+  Link: "https://example.com",
+  frontPage: true,
+};
+
+beforeAll(async () => {
+  process.env.SESSION_SECRET = "test-secret-at-least-32-characters-long";
+  sessionCookie = (await createSessionCookie()).split(";")[0];
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe.each([
+  ["experience", experienceHandler, content.saveExperience, validJob, ["/"]],
+  [
+    "projects",
+    projectsHandler,
+    content.saveProjects,
+    validProject,
+    ["/", "/projects"],
+  ],
+] as const)("/api/admin/%s", (_name, handler, save, item, paths) => {
+  it("401s without a session, before reading or writing anything", async () => {
+    for (const method of ["GET", "PUT"]) {
+      const res = mockResponse();
+      await handler(mockRequest({ method, body: [item] }), res);
+      expect(res.statusCode).toBe(401);
+    }
+    const res = mockResponse();
+    await handler(
+      mockRequest({ method: "PUT", body: [item], cookie: "admin_session=forged" }),
+      res,
+    );
+    expect(res.statusCode).toBe(401);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("GET returns the current content", async () => {
+    const res = mockResponse();
+    await handler(mockRequest({ method: "GET", cookie: sessionCookie }), res);
+    expect(res.statusCode).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+  });
+
+  it.each([
+    ["not an array", { foo: 1 }],
+    ["missing fields", [{}]],
+    ["null", null],
+  ])("PUT 400s on a broken payload (%s)", async (_label, body) => {
+    const res = mockResponse();
+    await handler(
+      mockRequest({ method: "PUT", body, cookie: sessionCookie }),
+      res,
+    );
+    expect(res.statusCode).toBe(400);
+    expect(save).not.toHaveBeenCalled();
+    expect(res.revalidate).not.toHaveBeenCalled();
+  });
+
+  it("PUT saves the trimmed payload and revalidates the public pages", async () => {
+    const res = mockResponse();
+    await handler(
+      mockRequest({ method: "PUT", body: [item], cookie: sessionCookie }),
+      res,
+    );
+    expect(res.statusCode).toBe(200);
+    expect(save).toHaveBeenCalledTimes(1);
+    const saved = vi.mocked(save).mock.calls[0][0] as Array<
+      Record<string, unknown>
+    >;
+    expect(saved[0].Company ?? saved[0].Name).toMatch(/^\S.*\S$/);
+    expect(res.revalidated).toEqual(paths);
+  });
+
+  it("PUT still reports success when revalidation fails (data is saved)", async () => {
+    const res = mockResponse({ revalidateFails: true });
+    await handler(
+      mockRequest({ method: "PUT", body: [item], cookie: sessionCookie }),
+      res,
+    );
+    expect(res.statusCode).toBe(200);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("PUT 500s and skips revalidation when saving fails", async () => {
+    vi.mocked(save).mockRejectedValueOnce(new Error("redis down"));
+    const res = mockResponse();
+    await handler(
+      mockRequest({ method: "PUT", body: [item], cookie: sessionCookie }),
+      res,
+    );
+    expect(res.statusCode).toBe(500);
+    expect(res.revalidate).not.toHaveBeenCalled();
+  });
+
+  it("405s on other methods", async () => {
+    const res = mockResponse();
+    await handler(mockRequest({ method: "DELETE", cookie: sessionCookie }), res);
+    expect(res.statusCode).toBe(405);
+    expect(res.headers.allow).toBe("GET, PUT");
+  });
+});
+
+describe("/api/admin/login", () => {
+  beforeAll(async () => {
+    process.env.ADMIN_PASSWORD_HASH = await bcrypt.hash("correct horse", 4);
+  });
+
+  it("405s on GET", async () => {
+    const res = mockResponse();
+    await loginHandler(mockRequest({ method: "GET" }), res);
+    expect(res.statusCode).toBe(405);
+  });
+
+  it("401s on wrong or missing password without setting a cookie", async () => {
+    for (const body of [{ password: "nope" }, {}, undefined, { password: 1 }]) {
+      const res = mockResponse();
+      await loginHandler(mockRequest({ method: "POST", body }), res);
+      expect(res.statusCode).toBe(401);
+      expect(res.headers["set-cookie"]).toBeUndefined();
+    }
+  });
+
+  it("sets an httpOnly session cookie on the right password", async () => {
+    const res = mockResponse();
+    await loginHandler(
+      mockRequest({ method: "POST", body: { password: "correct horse" } }),
+      res,
+    );
+    expect(res.statusCode).toBe(200);
+    expect(String(res.headers["set-cookie"])).toMatch(/^admin_session=.*HttpOnly/i);
+  });
+});

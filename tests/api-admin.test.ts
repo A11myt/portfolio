@@ -131,6 +131,27 @@ describe.each([
     expect(res.revalidate).not.toHaveBeenCalled();
   });
 
+  it("PUT 400s with field errors when content rules fail, without saving", async () => {
+    const broken = { ...item, Description: { de: "", en: "Text" } };
+    const res = mockResponse();
+    await handler(
+      mockRequest({ method: "PUT", body: [item, broken], cookie: sessionCookie }),
+      res,
+    );
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toEqual({
+      error: "Some fields are invalid",
+      fieldErrors: [
+        {
+          index: 1,
+          errors: { "Description.de": "German description is required." },
+        },
+      ],
+    });
+    expect(save).not.toHaveBeenCalled();
+    expect(res.revalidate).not.toHaveBeenCalled();
+  });
+
   it("405s on other methods", async () => {
     const res = mockResponse();
     await handler(mockRequest({ method: "DELETE", cookie: sessionCookie }), res);

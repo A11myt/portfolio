@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import AdminLayout from "@/src/components/Admin/AdminLayout";
 import TagPickerField from "@/src/components/Admin/TagPickerField";
+import Field from "@/src/components/Admin/Field";
+import { useEntryErrors } from "@/src/components/Admin/useEntryErrors";
+import { validateProject } from "@/src/lib/contentRules";
+import { saveErrorMessage } from "@/src/components/Admin/saveErrorMessage";
 import { GithubProject } from "@/src/types/Types";
 
 export default function AdminProjects() {
@@ -8,6 +12,8 @@ export default function AdminProjects() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const { errorFor, touch, resetTouched, revealAll, errorCount } =
+    useEntryErrors(projects, validateProject);
 
   useEffect(() => {
     fetch("/api/admin/projects")
@@ -71,9 +77,17 @@ export default function AdminProjects() {
 
   const removeProject = (index: number) => {
     setProjects((prev) => prev.filter((_, i) => i !== index));
+    resetTouched();
   };
 
   const handleSave = async () => {
+    if (errorCount > 0) {
+      revealAll();
+      setMessage(
+        `Fix ${errorCount} ${errorCount === 1 ? "field" : "fields"} before saving.`,
+      );
+      return;
+    }
     setSaving(true);
     setMessage(null);
     const res = await fetch("/api/admin/projects", {
@@ -82,7 +96,7 @@ export default function AdminProjects() {
       body: JSON.stringify(projects),
     });
     setSaving(false);
-    setMessage(res.ok ? "Saved." : "Failed to save.");
+    setMessage(res.ok ? "Saved." : await saveErrorMessage(res));
   };
 
   if (loading) {
@@ -110,91 +124,83 @@ export default function AdminProjects() {
                 </span>
                 <button
                   onClick={() => removeProject(index)}
-                  className="text-sm text-red-400 hover:underline cursor-pointer"
+                  className="text-sm text-[var(--color-danger)] hover:underline cursor-pointer"
                 >
                   Delete
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <label className="flex flex-col gap-1 text-sm">
-                  Year (MM-YYYY)
-                  <input
-                    value={project.Year}
-                    onChange={(e) =>
-                      updateProject(index, { Year: e.target.value })
-                    }
-                    className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-sm">
-                  Name
-                  <input
-                    value={project.Name}
-                    onChange={(e) =>
-                      updateProject(index, { Name: e.target.value })
-                    }
-                    className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-sm">
-                  Made at
-                  <input
-                    value={project.MadeAt}
-                    onChange={(e) =>
-                      updateProject(index, { MadeAt: e.target.value })
-                    }
-                    className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-sm">
-                  Image path
-                  <input
-                    value={project.Image}
-                    onChange={(e) =>
-                      updateProject(index, { Image: e.target.value })
-                    }
-                    className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1"
-                  />
-                </label>
+                <Field
+                  id={`project-${index}-Year`}
+                  label="Year (MM-YYYY)"
+                  placeholder="03-2026"
+                  required
+                  value={project.Year}
+                  onChange={(Year) => updateProject(index, { Year })}
+                  onBlur={() => touch(index, "Year")}
+                  error={errorFor(index, "Year")}
+                />
+                <Field
+                  id={`project-${index}-Name`}
+                  label="Name"
+                  required
+                  value={project.Name}
+                  onChange={(Name) => updateProject(index, { Name })}
+                  onBlur={() => touch(index, "Name")}
+                  error={errorFor(index, "Name")}
+                />
+                <Field
+                  id={`project-${index}-MadeAt`}
+                  label="Made at"
+                  value={project.MadeAt}
+                  onChange={(MadeAt) => updateProject(index, { MadeAt })}
+                />
+                <Field
+                  id={`project-${index}-Image`}
+                  label="Image path"
+                  placeholder="/images/example.png"
+                  value={project.Image}
+                  onChange={(Image) => updateProject(index, { Image })}
+                  onBlur={() => touch(index, "Image")}
+                  error={errorFor(index, "Image")}
+                />
               </div>
-              <label className="flex flex-col gap-1 text-sm">
-                Description (DE)
-                <textarea
-                  value={project.Description.de}
-                  onChange={(e) =>
-                    updateDescription(index, "de", e.target.value)
-                  }
-                  rows={3}
-                  className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1"
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                Description (EN)
-                <textarea
-                  value={project.Description.en}
-                  onChange={(e) =>
-                    updateDescription(index, "en", e.target.value)
-                  }
-                  rows={3}
-                  className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1"
-                />
-              </label>
+              <Field
+                id={`project-${index}-Description-de`}
+                label="Description (DE)"
+                multiline
+                required={project.frontPage}
+                value={project.Description.de}
+                onChange={(value) => updateDescription(index, "de", value)}
+                onBlur={() => touch(index, "Description.de")}
+                error={errorFor(index, "Description.de")}
+              />
+              <Field
+                id={`project-${index}-Description-en`}
+                label="Description (EN)"
+                multiline
+                required={project.frontPage}
+                value={project.Description.en}
+                onChange={(value) => updateDescription(index, "en", value)}
+                onBlur={() => touch(index, "Description.en")}
+                error={errorFor(index, "Description.en")}
+              />
               <TagPickerField
                 label="Built with"
                 value={project.BuiltWith}
                 options={builtWithOptions}
                 onChange={(tags) => updateBuiltWith(index, tags)}
               />
-              <label className="flex flex-col gap-1 text-sm">
-                Link
-                <input
-                  value={project.Link}
-                  onChange={(e) =>
-                    updateProject(index, { Link: e.target.value })
-                  }
-                  className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1"
-                />
-              </label>
+              <Field
+                id={`project-${index}-Link`}
+                label="Link"
+                placeholder="https://github.com/..."
+                required
+                value={project.Link}
+                onChange={(Link) => updateProject(index, { Link })}
+                onBlur={() => touch(index, "Link")}
+                error={errorFor(index, "Link")}
+              />
               <label className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
@@ -224,7 +230,10 @@ export default function AdminProjects() {
             {saving ? "Saving..." : "Save All"}
           </button>
           {message && (
-            <span className="text-sm text-[var(--color-text-tertiary)]">
+            <span
+              role="status"
+              className="text-sm text-[var(--color-text-tertiary)]"
+            >
               {message}
             </span>
           )}

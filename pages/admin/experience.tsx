@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import AdminLayout from "@/src/components/Admin/AdminLayout";
 import TagPickerField from "@/src/components/Admin/TagPickerField";
+import Field from "@/src/components/Admin/Field";
+import { useEntryErrors } from "@/src/components/Admin/useEntryErrors";
+import { saveErrorMessage } from "@/src/components/Admin/saveErrorMessage";
+import { validateJob } from "@/src/lib/contentRules";
 import { Job } from "@/src/types/Types";
 
 export default function AdminExperience() {
@@ -8,6 +12,8 @@ export default function AdminExperience() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const { errorFor, touch, resetTouched, revealAll, errorCount } =
+    useEntryErrors(jobs, validateJob);
 
   useEffect(() => {
     fetch("/api/admin/experience")
@@ -63,9 +69,17 @@ export default function AdminExperience() {
 
   const removeJob = (index: number) => {
     setJobs((prev) => prev.filter((_, i) => i !== index));
+    resetTouched();
   };
 
   const handleSave = async () => {
+    if (errorCount > 0) {
+      revealAll();
+      setMessage(
+        `Fix ${errorCount} ${errorCount === 1 ? "field" : "fields"} before saving.`,
+      );
+      return;
+    }
     setSaving(true);
     setMessage(null);
     const res = await fetch("/api/admin/experience", {
@@ -74,7 +88,7 @@ export default function AdminExperience() {
       body: JSON.stringify(jobs),
     });
     setSaving(false);
-    setMessage(res.ok ? "Saved." : "Failed to save.");
+    setMessage(res.ok ? "Saved." : await saveErrorMessage(res));
   };
 
   if (loading) {
@@ -102,69 +116,66 @@ export default function AdminExperience() {
                 </span>
                 <button
                   onClick={() => removeJob(index)}
-                  className="text-sm text-red-400 hover:underline cursor-pointer"
+                  className="text-sm text-[var(--color-danger)] hover:underline cursor-pointer"
                 >
                   Delete
                 </button>
               </div>
-              <label className="flex flex-col gap-1 text-sm">
-                Company
-                <input
-                  value={job.Company}
-                  onChange={(e) =>
-                    updateJob(index, { Company: e.target.value })
-                  }
-                  className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1"
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                Belonging (e.g. &quot;2023 - Present&quot;)
-                <input
-                  value={job.Belonging}
-                  onChange={(e) =>
-                    updateJob(index, { Belonging: e.target.value })
-                  }
-                  className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1"
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                Description (DE)
-                <textarea
-                  value={job.Description.de}
-                  onChange={(e) =>
-                    updateDescription(index, "de", e.target.value)
-                  }
-                  rows={3}
-                  className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1"
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                Description (EN)
-                <textarea
-                  value={job.Description.en}
-                  onChange={(e) =>
-                    updateDescription(index, "en", e.target.value)
-                  }
-                  rows={3}
-                  className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1"
-                />
-              </label>
+              <Field
+                id={`job-${index}-Company`}
+                label="Company"
+                required
+                value={job.Company}
+                onChange={(Company) => updateJob(index, { Company })}
+                onBlur={() => touch(index, "Company")}
+                error={errorFor(index, "Company")}
+              />
+              <Field
+                id={`job-${index}-Belonging`}
+                label={<>Belonging (e.g. &quot;2023 - Present&quot;)</>}
+                required
+                value={job.Belonging}
+                onChange={(Belonging) => updateJob(index, { Belonging })}
+                onBlur={() => touch(index, "Belonging")}
+                error={errorFor(index, "Belonging")}
+              />
+              <Field
+                id={`job-${index}-Description-de`}
+                label="Description (DE)"
+                multiline
+                required
+                value={job.Description.de}
+                onChange={(value) => updateDescription(index, "de", value)}
+                onBlur={() => touch(index, "Description.de")}
+                error={errorFor(index, "Description.de")}
+              />
+              <Field
+                id={`job-${index}-Description-en`}
+                label="Description (EN)"
+                multiline
+                required
+                value={job.Description.en}
+                onChange={(value) => updateDescription(index, "en", value)}
+                onBlur={() => touch(index, "Description.en")}
+                error={errorFor(index, "Description.en")}
+              />
               <TagPickerField
                 label="Stack"
                 value={job.Stack}
                 options={stackOptions}
                 onChange={(tags) => updateStack(index, tags)}
               />
-              <label className="flex flex-col gap-1 text-sm">
-                Employee reference PDF path (optional)
-                <input
-                  value={job.EmployeeReferences ?? ""}
-                  onChange={(e) =>
-                    updateJob(index, { EmployeeReferences: e.target.value })
-                  }
-                  className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1"
-                />
-              </label>
+              <Field
+                id={`job-${index}-EmployeeReferences`}
+                label="Employee reference PDF path (optional)"
+                placeholder="/documents/example.pdf"
+                value={job.EmployeeReferences ?? ""}
+                onChange={(EmployeeReferences) =>
+                  updateJob(index, { EmployeeReferences })
+                }
+                onBlur={() => touch(index, "EmployeeReferences")}
+                error={errorFor(index, "EmployeeReferences")}
+              />
             </div>
           ))}
         </div>
@@ -184,7 +195,10 @@ export default function AdminExperience() {
             {saving ? "Saving..." : "Save All"}
           </button>
           {message && (
-            <span className="text-sm text-[var(--color-text-tertiary)]">
+            <span
+              role="status"
+              className="text-sm text-[var(--color-text-tertiary)]"
+            >
               {message}
             </span>
           )}

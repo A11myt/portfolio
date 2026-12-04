@@ -5,6 +5,7 @@ import {
   verifySessionToken,
 } from "@/src/lib/auth";
 import { isValidJobs, normalizeJobs } from "@/src/lib/validation";
+import { collectErrors, validateJob } from "@/src/lib/contentRules";
 
 export default async function handler(
   req: NextApiRequest,
@@ -25,8 +26,15 @@ export default async function handler(
     if (!isValidJobs(req.body)) {
       return res.status(400).json({ error: "Invalid payload" });
     }
+    const normalized = normalizeJobs(req.body);
+    const fieldErrors = collectErrors(normalized, validateJob);
+    if (fieldErrors.length > 0) {
+      return res
+        .status(400)
+        .json({ error: "Some fields are invalid", fieldErrors });
+    }
     try {
-      await saveExperience(normalizeJobs(req.body));
+      await saveExperience(normalized);
     } catch (err) {
       console.error("Failed to save experience", err);
       return res.status(500).json({ error: "Failed to save" });

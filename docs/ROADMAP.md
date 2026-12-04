@@ -15,7 +15,6 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 
 ## P2 – Kleine Features
 
-- Admin: Validierung beim Speichern (Pflichtfelder, `Year` im Format `MM-YYYY`).
 - Admin: Vorschau-Link „Auf der Seite ansehen“ nach dem Speichern.
 - Projektbeschreibung „Portfolio“ erwähnt nur das Dark-Theme – es gibt jetzt
   auch ein Light-Theme (Inhalt, daher Jasons Entscheidung).
@@ -40,3 +39,5 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 - `/projects`: Jahr-Spalte per Tastatur sortierbar (`<button>` + `aria-sort`),
   Links in Akzentfarbe; Sprachumschalter ist überall ein echter Button.
 - CI-Vorlage `docs/ci/ci.yml`.
+- Admin: Feldvalidierung (Pflichtfelder, `Year` = `MM-YYYY`, Links/Pfade) direkt
+  am Feld, dieselben Regeln serverseitig (`src/lib/contentRules.ts`).

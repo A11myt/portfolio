@@ -23,6 +23,9 @@
 
   --color-accent: #ffa001;
   --color-accent-contrast: #16222a;
+
+  /* Errors and destructive actions (admin field errors, Delete, login). */
+  --color-danger: #f87171;
 }
 
 :root[data-theme="light"] {
@@ -47,6 +50,8 @@
 
   --color-accent: #c46a00;
   --color-accent-contrast: #ffffff;
+
+  --color-danger: #b91c1c;
 }
 
 body {

@@ -1,0 +1,81 @@
+# Urlaubsvorhaben: Admin-CMS alltagstauglich + E2E-abgesichert
+
+Branch: `claude/urlaub-20261204` · ein großer Draft-PR am Ende.
+
+## Ziel
+
+Das Admin-CMS ist das Werkzeug, mit dem Jason die Seite „ohne Redeploy pflegen“
+soll (Vision). Heute nimmt es fast jede Eingabe hin, verliert ungespeicherte
+Änderungen kommentarlos, kennt kein Sortieren und keine Sicherung, und nichts
+davon ist im Browser getestet. Nach dem Urlaub soll gelten:
+
+- Fehler (Pflichtfelder, `Year` = `MM-YYYY`, kaputte Pfade/Links) stehen direkt
+  am Feld, und der Server lehnt dieselben Fälle ab (eine Regelquelle).
+- Ungespeicherte Änderungen gehen nicht verloren, nach dem Speichern führt ein
+  Link direkt zur öffentlichen Seite.
+- Einträge lassen sich umsortieren, Löschen ist rückgängig machbar.
+- Inhalte lassen sich als JSON sichern/wiederherstellen.
+- Eine Playwright-Suite (`npm run e2e`) prüft öffentliche Seite **und** Admin
+  ohne echtes Redis (Fake-Upstash-Server).
+
+## Warum
+
+Achsen aus dem Dashboard: Alltag ?→4, Qualität 3→4, Wartbarkeit ?→4,
+Sicherheit ?→4. Deckt die offenen Todos `7d35f2` (Feldvalidierung),
+`b96436`/`04fd53` (Playwright-Smoke als `npm run e2e`) ab.
+
+## Meilensteine
+
+- [x] **1. Feldvalidierung** – gemeinsames Regelmodul (`src/lib/contentRules.ts`)
+      für Client und Server, Fehler direkt am Feld, „Save All“ blockiert bei
+      Fehlern, API liefert 400 mit Feldfehlern. Unit-Tests.
+- [ ] **2. Playwright-Smoke (`npm run e2e`)** – Startseite lädt ohne
+      Konsolenfehler, Sprache/Theme per Tastatur, Hash-Navigation,
+      `/admin` → Login-Redirect. In `docs/ci/ci.yml` aufnehmen.
+- [ ] **3. Admin-E2E mit Fake-Upstash** – kleiner lokaler HTTP-Server, der die
+      Upstash-REST-Befehle `GET`/`SET` nachbildet; Test: Login, Feldfehler,
+      Speichern, Änderung erscheint auf der öffentlichen Seite.
+- [ ] **4. Kein Datenverlust beim Bearbeiten** – „Ungespeichert“-Anzeige,
+      Warnung bei Seitenwechsel/Tab schließen, Server-Fehlertexte sichtbar,
+      nach Speichern „Auf der Seite ansehen“-Link.
+- [ ] **5. Sortieren & sicheres Löschen** – Einträge hoch/runter schieben,
+      Löschen mit „Rückgängig“, einklappbare Karten mit Kurzfassung.
+- [ ] **6. Sicherung & Status** – Dashboard zeigt, ob Redis konfiguriert ist
+      und ob Inhalte aus Redis oder dem Seed kommen; JSON-Export und -Import
+      (Import läuft durch dieselbe Validierung).
+
+## Risiken
+
+- Playwright braucht Chromium; auf der Box vorhanden, in CI muss
+  `npx playwright install --with-deps chromium` laufen (mehr CI-Zeit).
+- Strengere Server-Validierung: Falls Jasons Live-Daten in Redis Regeln
+  verletzen, schlägt „Save All“ fehl, bis die markierten Felder korrigiert
+  sind. Die Fehler stehen am Feld, also behebbar; die Regeln sind bewusst
+  locker (siehe Fragen).
+- Fake-Upstash bildet nur die genutzten Befehle nach; ändert sich das
+  Protokoll von `@upstash/redis`, muss der Fake nachziehen.
+
+## Fragen an Jason
+
+- **Pflichtfelder (Annahme, leicht änderbar in `src/lib/contentRules.ts`):**
+  Projekte: `Name`, `Year` (`MM-YYYY`), `Link` (http/https) Pflicht;
+  Beschreibung DE+EN nur Pflicht, wenn „Show on homepage“ an ist (einige
+  Seed-Projekte haben leere Texte). `Made at`, `Image` optional; `Image` muss
+  mit `/` oder `http(s)://` beginnen. Erfahrung: `Company`, `Belonging`,
+  Beschreibung DE+EN Pflicht; Zeugnis-PDF optional, muss mit `/` beginnen.
+  Passt das?
+- Sollen die Admin-Texte deutsch werden? Aktuell ist das Admin-UI englisch,
+  neue Texte folgen dem (Annahme).
+
+## Stand
+
+**Lauf 1 (2026-12-04):** Plan geschrieben. Meilenstein 1 fertig: Regeln in
+`src/lib/contentRules.ts` (`validateJob`/`validateProject`, liefern
+`{ feld: fehlertext }`), Formularfelder über `src/components/Admin/Field.tsx`
+mit `aria-invalid`/`aria-describedby`, Fehler erscheinen nach dem ersten
+Speicherversuch bzw. nach Verlassen des Feldes; die Admin-API antwortet bei
+Regelverstößen mit 400 + `{ error, fieldErrors }`. Neue Farbvariable
+`--color-danger` (statt hartem `red-400`, das auf Hell zu blass war). Ein
+Unit-Test stellt sicher, dass der JSON-Seed alle Regeln erfüllt. Im Browser
+geprüft (Login mit Test-Hash, Feldfehler, Fokus aufs erste Fehlerfeld).
+Nächster Schritt: Meilenstein 2 (Playwright-Setup).

@@ -18,10 +18,9 @@ Punkte, die Claude nicht selbst entscheiden oder erledigen soll.
       Rand in der Akzentfarbe (Orange) statt Blau, damit Hell/Dunkel konsistent
       sind. Wenn Blau gewollt war, sag Bescheid – dann bekommt es eine eigene
       `--color-*`-Variable.
-- [ ] **Vercel-Deploy schlägt fehl** – auch auf `main` (seit `16d02d2`, inkl.
-      deinem Merge `20389a4`); letzter erfolgreicher Deploy war `bdca645`.
-      Lokal laufen `npm ci` + `npm run build` sauber durch (Node 24). Claude hat
-      keinen Vercel-Zugang: bitte `npx vercel inspect <deployment> --logs`
-      ansehen (Link im PR-Check). Mögliche Ursachen: Env-Variablen
-      (`REDIS_REST_*`, `ADMIN_PASSWORD_HASH`, `SESSION_SECRET`), Node-Version
-      im Projekt, Account-/Team-Limits.
+- [ ] **Vercel: Node-Version prüfen.** Deploys schlugen seit `16d02d2` sofort
+      fehl (Build startete gar nicht) – vermutlich veraltete Node-Version im
+      Vercel-Projekt. `package.json` pinnt jetzt `"engines": { "node": "24.x" }`
+      (hat bei Vercel Vorrang). Zusätzlich unter *Settings → Build & Deployment →
+      Node.js Version* auf 24.x stellen. Wenn der Deploy danach weiter sofort
+      scheitert: `npx vercel inspect <deployment> --logs` an Claude geben.

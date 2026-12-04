@@ -1,4 +1,3 @@
-import { useState, useEffect } from "react";
 import {
   faGithub,
   faLinkedin,
@@ -12,12 +11,7 @@ export default function Owner(props: {
   language: string;
   handleItemClick: (hash: string) => void;
 }) {
-  const [windowLocation, setWindowLocation] = useState(props.location);
-
-  useEffect(() => {
- 
-setWindowLocation(props.location);
-  }, [props.location]);
+  const windowLocation = props.location;
 
   const labels = props.language === "de" ? labelStore.de : labelStore.en;
 

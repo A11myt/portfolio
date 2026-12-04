@@ -12,10 +12,22 @@ Jason Johnson's personal portfolio site — a Next.js (Pages Router) + TypeScrip
 npm run dev      # start dev server (next dev)
 npm run build    # production build
 npm run start    # serve production build
-npm run lint     # next lint (eslint-config-next, flat config extends next/core-web-vitals + next/typescript)
+npm run lint     # eslint . (flat config in eslint.config.mjs, extends eslint-config-next core-web-vitals + typescript)
 ```
 
-There is no test suite configured in this repo. `npm run lint` is currently broken — Next.js 16 removed the `next lint` subcommand entirely (`next --help` no longer lists it), so the existing `package.json` script fails regardless of code changes; this is a pre-existing repo issue, not something introduced by a given change. Use `npx tsc --noEmit` for a quick correctness check instead.
+There is no test suite configured in this repo. Next.js 16 removed `next lint`, so the `lint` script calls ESLint directly. `eslint.config.mjs` pins `settings.react.version` because `eslint-plugin-react`'s auto-detection crashes under ESLint 10 — keep that pin when touching the config.
+
+## Verify
+
+Run all three before reporting a change as done; all must pass cleanly:
+
+```bash
+npm run lint
+npx tsc --noEmit
+npm run build
+```
+
+For UI changes, also `npx next start -p <port>` and check the page with Playwright (screenshot + console errors). The `_vercel/insights` / `_vercel/speed-insights` 404s are expected locally and can be ignored.
 
 ## Architecture
 

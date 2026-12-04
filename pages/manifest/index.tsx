@@ -3,6 +3,8 @@ import path from "path";
 import { GetStaticProps } from "next";
 import Link from "next/link";
 import Seo from "@/src/components/Seo";
+import LegalLinks from "@/src/components/Legal/LegalLinks";
+import { useLanguage } from "@/src/context/LanguageContext";
 import ReactMarkdown from "react-markdown";
 import { Components } from "react-markdown";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -52,6 +54,7 @@ const components: Components = {
 };
 
 export default function Manifest({ content }: { content: string }) {
+  const { language } = useLanguage();
   return (
     <div className="bg-grid overflow-auto w-full min-h-screen">
       <Seo
@@ -73,8 +76,9 @@ export default function Manifest({ content }: { content: string }) {
           <ReactMarkdown components={components}>{content}</ReactMarkdown>
         </article>
 
-        <footer className="mt-16 pt-6 border-t border-[var(--color-border)] text-xs text-[var(--color-text-tertiary)]">
-          © {new Date().getFullYear()} Jason Johnson. All Rights Reserved.
+        <footer className="mt-16 pt-6 border-t border-[var(--color-border)] flex flex-col gap-2 text-xs text-[var(--color-text-tertiary)]">
+          <LegalLinks lang={language} />
+          <span>© {new Date().getFullYear()} Jason Johnson. All Rights Reserved.</span>
         </footer>
       </main>
     </div>

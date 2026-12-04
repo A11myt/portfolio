@@ -2,11 +2,22 @@
 
 Punkte, die Claude nicht selbst entscheiden oder erledigen soll.
 
-- [ ] **Impressum / Datenschutzerklärung prüfen.** Die Seite richtet sich an ein
-      deutsches Publikum und nutzt Vercel Analytics/Speed Insights. Es gibt
-      aktuell keine Impressums- oder Datenschutzseite (`robots.txt` sperrt
-      `/privacy`, die Seite existiert aber nicht). Rechtliche Inhalte bitte selbst
-      festlegen – Claude kann danach die Seiten technisch einbauen.
+- [ ] **Impressum / Datenschutzerklärung: Rechtstexte einsetzen.** Die Seiten
+      `/impressum` und `/privacy` sind technisch eingebaut (DE/EN, Footer-Links
+      auf Startseite, `/projects`, `/manifest`), enthalten aber nur orange
+      markierte Platzhalter (`<Placeholder>` in `pages/impressum/index.tsx` und
+      `pages/privacy/index.tsx`). Offen, bitte selbst entscheiden/erledigen:
+      - Rechtstexte (Anschrift, Kontakt, Datenschutzerklärung inkl. Vercel
+        Hosting/Analytics/Speed Insights) formulieren bzw. prüfen lassen.
+        Die Abschnitts-Überschriften sind nur eine technische Bestandsaufnahme,
+        keine Rechtsberatung.
+      - Ob die englische Fassung bleiben soll (oder nur Hinweis „Deutsche
+        Fassung maßgeblich“).
+      - Ob die Seiten indexiert werden sollen: aktuell `noindex` und nicht in
+        der Sitemap, solange Platzhalter drin sind. `robots.txt` sperrt
+        `/privacy` nicht mehr (sonst sehen Crawler das `noindex` nicht).
+      - Ggf. Cookie-/Consent-Frage zu Vercel Analytics klären.
+      Text einfach schicken – Claude baut ihn ein.
 - [ ] **Projektnamen in Redis bereinigen:** `" AstronvimV4"` und `" Darknord"`
       haben ein führendes Leerzeichen. Seit diesem PR trimmt die Admin-API
       beim Speichern – einmal im Admin-Panel auf „Save All“ klicken genügt.
@@ -42,8 +53,9 @@ Punkte, die Claude nicht selbst entscheiden oder erledigen soll.
     Redis (`REDIS_REST_URL`/`TOKEN`); gespeichert wird nur ein Hash der IP
     für 1 h.
   - **Datenschutz:** Das Formular verarbeitet Name, E-Mail und Nachricht und
-    gibt sie an Resend (USA) weiter. Gehört in die Datenschutzerklärung
-    (siehe Punkt oben) – ggf. Hinweis/Checkbox am Formular ergänzen.
+    gibt sie an Resend (USA) weiter. In `/privacy` gibt es dafür jetzt einen
+    Platzhalter-Abschnitt „Kontaktformular“ (siehe Punkt oben) – ggf.
+    Hinweis/Checkbox am Formular ergänzen.
   - Nach dem Setzen der Env-Vars **neu deployen** (die Startseite ist statisch,
     die Konfiguration wird beim Build gelesen; spätestens nach 1 h greift
     auch die Revalidierung).

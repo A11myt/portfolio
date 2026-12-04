@@ -58,6 +58,14 @@ function De() {
         <Placeholder>ggf. rechtliche Einordnung durch Jason</Placeholder>
       </p>
 
+      <h2>Kontaktformular</h2>
+      <p>
+        <Placeholder>
+          Rechtstext zum Kontaktformular (Name, E-Mail, Nachricht; Versand über
+          Resend; Rate-Limit mit gehashter IP für 1 Stunde)
+        </Placeholder>
+      </p>
+
       <h2>Externe Links</h2>
       <p>
         <Placeholder>Rechtstext zu Links auf GitHub, LinkedIn, Instagram</Placeholder>
@@ -112,6 +120,14 @@ function En() {
       </p>
       <p>
         <Placeholder>legal classification by Jason, if needed</Placeholder>
+      </p>
+
+      <h2>Contact form</h2>
+      <p>
+        <Placeholder>
+          Legal text on the contact form (name, email, message; delivery via
+          Resend; rate limit using a hashed IP for 1 hour)
+        </Placeholder>
       </p>
 
       <h2>External links</h2>

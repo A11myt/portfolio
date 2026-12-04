@@ -35,3 +35,27 @@ Punkte, die Claude nicht selbst entscheiden oder erledigen soll.
       (hat bei Vercel Vorrang). Zusätzlich unter *Settings → Build & Deployment →
       Node.js Version* auf 24.x stellen. Wenn der Deploy danach weiter sofort
       scheitert: `npx vercel inspect <deployment> --logs` an Claude geben.
+- [ ] **Kontaktbereich einrichten** (Code ist fertig, aber per Env-Vars
+      abgeschaltet, solange nichts gesetzt ist – siehe `.env.example`):
+  - **Öffentliche E-Mail-Adresse** festlegen, die als `mailto:`-Link
+    angezeigt wird → `CONTACT_PUBLIC_EMAIL` in Vercel setzen. Achtung: Die
+    Adresse steht dann im HTML und wird von Spam-Crawlern gefunden – ggf.
+    eine eigene Alias-Adresse nehmen.
+  - **Zieladresse** für Formular-Nachrichten festlegen → `CONTACT_TO_EMAIL`
+    (darf privat sein, wird nie ausgeliefert).
+  - **Formular-Versand (optional):** Account bei [Resend](https://resend.com)
+    anlegen (Free-Tier reicht), Absender-Domain verifizieren (DNS-Einträge),
+    dann `RESEND_API_KEY` und `CONTACT_FROM_EMAIL` (z. B.
+    `Portfolio <kontakt@deine-domain.de>`) setzen. Ohne diese drei Werte zeigt
+    die Seite nur den `mailto:`-Link. Anderer Anbieter gewünscht? Sag
+    Bescheid, dann passe ich `sendContactMail` in `src/lib/contact.ts` an.
+  - **Rate-Limit** (5 Nachrichten/Stunde pro Client) nutzt das vorhandene
+    Redis (`REDIS_REST_URL`/`TOKEN`); gespeichert wird nur ein Hash der IP
+    für 1 h.
+  - **Datenschutz:** Das Formular verarbeitet Name, E-Mail und Nachricht und
+    gibt sie an Resend (USA) weiter. In `/privacy` gibt es dafür jetzt einen
+    Platzhalter-Abschnitt „Kontaktformular“ (siehe Punkt oben) – ggf.
+    Hinweis/Checkbox am Formular ergänzen.
+  - Nach dem Setzen der Env-Vars **neu deployen** (die Startseite ist statisch,
+    die Konfiguration wird beim Build gelesen; spätestens nach 1 h greift
+    auch die Revalidierung).

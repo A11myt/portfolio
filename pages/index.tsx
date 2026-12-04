@@ -4,11 +4,13 @@ import Owner from "@/src/components/Home/Owner";
 import About from "@/src/components/Home/About";
 import Experience from "@/src/components/Home/Experience";
 import Projects from "@/src/components/Home/Projects";
+import Contact, { ContactConfig } from "@/src/components/Home/Contact";
 import ThemeToggle from "@/src/components/ThemeToggle";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faLanguage } from "@fortawesome/free-solid-svg-icons";
 import { useLanguage } from "@/src/context/LanguageContext";
 import { getExperience, getProjects } from "@/src/lib/content";
+import { getContactConfig } from "@/src/lib/contactConfig";
 import { Job, GithubProject } from "@/src/types/Types";
 import Seo from "@/src/components/Seo";
 import LegalLinks from "@/src/components/Legal/LegalLinks";
@@ -17,9 +19,12 @@ import { SITE_URL } from "@/src/lib/seo";
 type HomeProps = {
   jobs: Job[];
   projects: GithubProject[];
+  contact: ContactConfig;
 };
 
-export default function Home({ jobs, projects }: HomeProps) {
+export default function Home({ jobs, projects, contact }: HomeProps) {
+  const showContact = contact.formEnabled || contact.email !== null;
+
   const [locationHash, setLocationHash] = useState("#about");
   const observerReady = useRef(false);
   const programmaticScroll = useRef(false);
@@ -130,6 +135,7 @@ export default function Home({ jobs, projects }: HomeProps) {
               location={locationHash}
               handleItemClick={handleItemClick}
               language={language}
+              showContact={showContact}
             />
             <div className="flex flex-col h-full w-full gap-y-4">
               <section className=" lg:pb-20 lg:py-24" id="about" title="About">
@@ -141,6 +147,11 @@ export default function Home({ jobs, projects }: HomeProps) {
               <section id="projects" title="Projects">
                 <Projects projects={projects} lang={language} />
               </section>
+              {showContact && (
+                <section id="contact" title="Contact">
+                  <Contact lang={language} config={contact} />
+                </section>
+              )}
               <footer className="flex flex-col gap-2 pb-4 xl:pb-24">
                 <p>
                   &copy; {new Date().getFullYear()} Jason Johnson. All Rights
@@ -167,7 +178,7 @@ export default function Home({ jobs, projects }: HomeProps) {
 export const getStaticProps: GetStaticProps<HomeProps> = async () => {
   const [jobs, projects] = await Promise.all([getExperience(), getProjects()]);
   return {
-    props: { jobs, projects },
+    props: { jobs, projects, contact: getContactConfig() },
     // Safety-net fallback; admin saves trigger on-demand revalidation instead.
     revalidate: 3600,
   };

@@ -57,3 +57,45 @@ export async function saveProjects(projects: GithubProject[]): Promise<void> {
   }
   await redis.set(PROJECTS_KEY, projects);
 }
+
+export type ContentSource = "redis" | "seed";
+
+export type ContentStatus = {
+  /** not-configured: env vars missing; unreachable: Redis errored. */
+  redis: "connected" | "not-configured" | "unreachable";
+  experience: { source: ContentSource; count: number };
+  projects: { source: ContentSource; count: number };
+};
+
+/**
+ * Where the public site currently gets its content from, for the admin
+ * dashboard. "seed" means data/*.json is shown because nothing was saved to
+ * Redis yet (or Redis isn't usable).
+ */
+export async function getContentStatus(): Promise<ContentStatus> {
+  const seedStatus = (redis: ContentStatus["redis"]): ContentStatus => ({
+    redis,
+    experience: { source: "seed", count: (experienceSeed as Job[]).length },
+    projects: { source: "seed", count: (projectsSeed as GithubProject[]).length },
+  });
+  const redis = getRedis();
+  if (!redis) return seedStatus("not-configured");
+  try {
+    const [jobs, projects] = await Promise.all([
+      redis.get<Job[]>(EXPERIENCE_KEY),
+      redis.get<GithubProject[]>(PROJECTS_KEY),
+    ]);
+    const seed = seedStatus("connected");
+    return {
+      redis: "connected",
+      experience: jobs
+        ? { source: "redis", count: jobs.length }
+        : seed.experience,
+      projects: projects
+        ? { source: "redis", count: projects.length }
+        : seed.projects,
+    };
+  } catch {
+    return seedStatus("unreachable");
+  }
+}

@@ -5,6 +5,11 @@ import { mockRequest, mockResponse } from "./helpers/apiMocks";
 // Redis-backed content store is mocked: the routes must never touch it
 // unless the session is valid and the payload passed validation.
 vi.mock("@/src/lib/content", () => ({
+  getContentStatus: vi.fn(async () => ({
+    redis: "connected",
+    experience: { source: "redis", count: 1 },
+    projects: { source: "seed", count: 9 },
+  })),
   getExperience: vi.fn(async () => [{ Company: "Seed" }]),
   saveExperience: vi.fn(async () => {}),
   getProjects: vi.fn(async () => [{ Name: "Seed" }]),
@@ -16,6 +21,8 @@ import { createSessionCookie } from "@/src/lib/auth";
 import experienceHandler from "@/pages/api/admin/experience";
 import projectsHandler from "@/pages/api/admin/projects";
 import loginHandler from "@/pages/api/admin/login";
+import statusHandler from "@/pages/api/admin/status";
+import backupHandler from "@/pages/api/admin/backup";
 
 let sessionCookie: string;
 
@@ -188,5 +195,42 @@ describe("/api/admin/login", () => {
     );
     expect(res.statusCode).toBe(200);
     expect(String(res.headers["set-cookie"])).toMatch(/^admin_session=.*HttpOnly/i);
+  });
+});
+
+describe("/api/admin/status and /api/admin/backup", () => {
+  it.each([
+    ["status", statusHandler],
+    ["backup", backupHandler],
+  ] as const)("%s 401s without a session and 405s on writes", async (_n, handler) => {
+    const anon = mockResponse();
+    await handler(mockRequest({ method: "GET" }), anon);
+    expect(anon.statusCode).toBe(401);
+
+    const put = mockResponse();
+    await handler(mockRequest({ method: "PUT", cookie: sessionCookie }), put);
+    expect(put.statusCode).toBe(405);
+  });
+
+  it("status reports where the content comes from", async () => {
+    const res = mockResponse();
+    await statusHandler(mockRequest({ method: "GET", cookie: sessionCookie }), res);
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toMatchObject({ redis: "connected", projects: { source: "seed" } });
+    expect(res.headers["cache-control"]).toBe("no-store");
+  });
+
+  it("backup is a dated attachment with both lists", async () => {
+    const res = mockResponse();
+    await backupHandler(mockRequest({ method: "GET", cookie: sessionCookie }), res);
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-disposition"]).toMatch(
+      /^attachment; filename="portfolio-content-\d{4}-\d{2}-\d{2}\.json"$/,
+    );
+    expect(res.body).toMatchObject({
+      version: 1,
+      experience: [{ Company: "Seed" }],
+      projects: [{ Name: "Seed" }],
+    });
   });
 });

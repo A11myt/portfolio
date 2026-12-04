@@ -282,3 +282,80 @@ test.describe("ordering, delete and collapse", () => {
     await expect(page.locator("#project-0-Name")).toBeVisible();
   });
 });
+
+test.describe("dashboard: status and backup", () => {
+  test("status shows whether content comes from Redis or the seed", async ({
+    page,
+    request,
+  }) => {
+    await request.post(`${FAKE_UPSTASH_URL}/__reset`);
+    await login(page);
+    const status = page.getByRole("region", { name: "Status" });
+    await expect(status).toContainText("Redis connected");
+    await expect(status).toContainText(
+      `Projects: ${projectsSeed.length} entries, from the seed file data/Projects.json`,
+    );
+
+    await page.goto("/admin/projects");
+    await page.getByRole("button", { name: "Save All" }).click();
+    await expect(page.getByRole("status")).toHaveText("Saved.");
+    await page.getByRole("link", { name: "Dashboard" }).click();
+    await expect(status).toContainText(`Projects: ${projectsSeed.length} entries, from Redis`);
+    await expect(status).toContainText("Experience: " + experienceSeed.length + " entries, from the seed file");
+  });
+
+  test("download a backup, then restore an edited copy", async ({ page, request }) => {
+    await login(page);
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Download backup" }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/^portfolio-content-\d{4}-\d{2}-\d{2}\.json$/);
+    const backup = JSON.parse(
+      (await (await download.createReadStream()).toArray()).join(""),
+    );
+    expect(backup.version).toBe(1);
+    expect(backup.experience).toHaveLength(experienceSeed.length);
+    expect(backup.projects).toHaveLength(projectsSeed.length);
+
+    backup.projects[0].Name = "Restored Portfolio";
+    backup.experience = backup.experience.slice(0, 2);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "edited.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(backup)),
+    });
+    await expect(page.getByText(/with 2 experience entries and \d+ projects/)).toBeVisible();
+    await page.getByRole("button", { name: "Restore this backup" }).click();
+    await expect(page.getByRole("status")).toHaveText(
+      "Backup restored. The public pages are updated.",
+    );
+
+    const store = await fakeStore(request);
+    expect(JSON.parse(store["content:experience"])).toHaveLength(2);
+    await expect(page.getByRole("region", { name: "Status" })).toContainText(
+      "Experience: 2 entries, from Redis",
+    );
+    await page.goto("/projects");
+    await expect(page.getByRole("cell", { name: "Restored Portfolio" })).toBeVisible();
+  });
+
+  test("a broken backup file is refused before anything is written", async ({
+    page,
+    request,
+  }) => {
+    await login(page);
+    const before = await fakeStore(request);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "broken.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({ version: 1, experience: [], projects: [{ ...projectsSeed[0], Year: "2026" }] }),
+      ),
+    });
+    await expect(page.getByRole("status")).toHaveText(
+      "Cannot restore broken.json: Projects, entry 1, Year: Use the format MM-YYYY, e.g. 03-2026.",
+    );
+    await expect(page.getByRole("button", { name: "Restore this backup" })).toHaveCount(0);
+    expect(await fakeStore(request)).toEqual(before);
+  });
+});

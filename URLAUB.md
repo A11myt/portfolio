@@ -40,7 +40,7 @@ Sicherheit ?→4. Deckt die offenen Todos `7d35f2` (Feldvalidierung),
       nach Speichern „Auf der Seite ansehen“-Link.
 - [x] **5. Sortieren & sicheres Löschen** – Einträge hoch/runter schieben,
       Löschen mit „Rückgängig“, einklappbare Karten mit Kurzfassung.
-- [ ] **6. Sicherung & Status** – Dashboard zeigt, ob Redis konfiguriert ist
+- [x] **6. Sicherung & Status** – Dashboard zeigt, ob Redis konfiguriert ist
       und ob Inhalte aus Redis oder dem Seed kommen; JSON-Export und -Import
       (Import läuft durch dieselbe Validierung).
 
@@ -54,6 +54,10 @@ Sicherheit ?→4. Deckt die offenen Todos `7d35f2` (Feldvalidierung),
   locker (siehe Fragen).
 - Fake-Upstash bildet nur die genutzten Befehle nach; ändert sich das
   Protokoll von `@upstash/redis`, muss der Fake nachziehen.
+- Wiederherstellen ist nicht atomar (zwei PUTs: erst Experience, dann
+  Projects). Die Datei wird vorher komplett geprüft, ein Abbruch dazwischen
+  ist also nur bei Netz-/Redis-Ausfall möglich; die Meldung sagt dann, was
+  schon wiederhergestellt ist.
 
 ## Fragen an Jason
 
@@ -64,6 +68,9 @@ Sicherheit ?→4. Deckt die offenen Todos `7d35f2` (Feldvalidierung),
   mit `/` oder `http(s)://` beginnen. Erfahrung: `Company`, `Belonging`,
   Beschreibung DE+EN Pflicht; Zeugnis-PDF optional, muss mit `/` beginnen.
   Passt das?
+- **Backup vor dem Wiederherstellen:** Aktuell muss man selbst vorher
+  „Download backup“ klicken. Soll der Restore automatisch erst den aktuellen
+  Stand herunterladen? (Annahme: nein, Hinweis im Text reicht.)
 - Sollen die Admin-Texte deutsch werden? Aktuell ist das Admin-UI englisch,
   neue Texte folgen dem (Annahme).
 
@@ -121,4 +128,17 @@ der Speicherleiste. Der Hook führt jetzt stabile IDs je Eintrag, damit Fokus,
 behoben: Landet ein Eintrag ganz oben, wird sein ↑ deaktiviert und der Fokus
 fiel auf `<body>` – jetzt springt er auf ↓. 3 neue E2E-Tests (insgesamt 25,
 3× grün). „Log out“ in der Sidebar hat jetzt lesbaren Kontrast.
-Nächster Schritt: Meilenstein 6 (Dashboard-Status + JSON-Export/-Import).
+
+Meilenstein 6 fertig: `GET /api/admin/status` (`getContentStatus` in
+`src/lib/content.ts`: Redis verbunden / nicht konfiguriert / nicht erreichbar,
+je Bereich Anzahl + Quelle Redis oder Seed) und `GET /api/admin/backup`
+(JSON-Download `portfolio-content-JJJJ-MM-TT.json`). Wiederherstellen im
+Dashboard: Datei wählen → `parseBackup` (`src/lib/backup.ts`) prüft Format,
+Version und dieselben Inhaltsregeln → Vorschau mit Anzahlen → „Restore this
+backup“ schickt beide Listen über die normalen PUT-Routen (also gleiche
+Prüfung + Revalidierung). Unit-Tests für das Backup-Format und die neuen
+Routen (77 gesamt), 3 neue E2E-Tests (28 gesamt, 2× grün).
+
+**Vorhaben komplett.** Offen sind nur die Fragen oben. Ideen für später (nicht
+Teil dieses Vorhabens): Kontaktformular im Browser testen (Resend-Fake),
+Admin-Texte auf Deutsch, Bild-Upload statt Pfad eintippen.

@@ -46,5 +46,7 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
   dem Speichern.
 - Admin: Einträge per ↑/↓ sortieren, Löschen mit „Undo“, einklappbare Karten
   mit Kurzfassung.
+- Admin-Dashboard: Speicher-Status (Redis/Seed) und JSON-Backup
+  (Download + geprüftes Wiederherstellen).
 - Sektions-Navigation der Startseite ist per Tastatur bedienbar (echte Links,
   `aria-current`), Social-Icons haben Namen für Screenreader.

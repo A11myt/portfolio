@@ -9,7 +9,9 @@ Next.js 16 (Pages Router) · React 19 · TypeScript · Tailwind CSS v4 · Upstas
 - Single-Page-Startseite (Über mich / Erfahrung / Projekte) mit Hash-Navigation
 - Zweisprachig (DE/EN), Hell-/Dunkel-Theme ohne Flackern beim Laden
 - Projektübersicht unter `/projects`, Manifest-Seite unter `/manifest`
-- Kleines Admin-CMS unter `/admin` zum Pflegen von Erfahrung und Projekten (Redis, Passwort-Login)
+- Kleines Admin-CMS unter `/admin` zum Pflegen von Erfahrung und Projekten (Redis, Passwort-Login):
+  Feldprüfung direkt am Feld, Warnung bei ungespeicherten Änderungen, Sortieren, Löschen mit Undo,
+  Status-Anzeige (Redis/Seed) und JSON-Backup zum Herunterladen und Wiederherstellen
 - SEO: Meta-/OG-Tags, JSON-LD, `sitemap.xml`, `robots.txt`
 
 ## Lokal starten

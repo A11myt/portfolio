@@ -1,50 +1,40 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import AdminLayout from "@/src/components/Admin/AdminLayout";
 import TagPickerField from "@/src/components/Admin/TagPickerField";
 import Field from "@/src/components/Admin/Field";
-import { useEntryErrors } from "@/src/components/Admin/useEntryErrors";
-import { saveErrorMessage } from "@/src/components/Admin/saveErrorMessage";
+import SaveBar from "@/src/components/Admin/SaveBar";
+import { useAdminCollection } from "@/src/components/Admin/useAdminCollection";
 import { validateJob } from "@/src/lib/contentRules";
+import { normalizeJobs } from "@/src/lib/validation";
 import { Job } from "@/src/types/Types";
 
+const blankJob = (): Job => ({
+  Company: "",
+  Belonging: "",
+  Description: { de: "", en: "" },
+  Stack: [],
+  EmployeeReferences: "",
+});
+
 export default function AdminExperience() {
-  const [jobs, setJobs] = useState<Job[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const { errorFor, touch, resetTouched, revealAll, errorCount } =
-    useEntryErrors(jobs, validateJob);
-
-  useEffect(() => {
-    fetch("/api/admin/experience")
-      .then((res) => res.json())
-      .then((data: Job[]) => setJobs(data))
-      .finally(() => setLoading(false));
-  }, []);
-
-  const updateJob = (index: number, patch: Partial<Job>) => {
-    setJobs((prev) =>
-      prev.map((job, i) => (i === index ? { ...job, ...patch } : job)),
-    );
-  };
-
-  const updateDescription = (
-    index: number,
-    lang: "de" | "en",
-    value: string,
-  ) => {
-    setJobs((prev) =>
-      prev.map((job, i) =>
-        i === index
-          ? { ...job, Description: { ...job.Description, [lang]: value } }
-          : job,
-      ),
-    );
-  };
-
-  const updateStack = (index: number, tags: string[]) => {
-    updateJob(index, { Stack: tags });
-  };
+  const {
+    items: jobs,
+    loadState,
+    dirty,
+    saving,
+    message,
+    savedOk,
+    update,
+    add,
+    remove,
+    save,
+    errorFor,
+    touch,
+  } = useAdminCollection<Job>({
+    endpoint: "/api/admin/experience",
+    validate: validateJob,
+    normalize: normalizeJobs,
+  });
 
   const stackOptions = useMemo(
     () =>
@@ -54,53 +44,22 @@ export default function AdminExperience() {
     [jobs],
   );
 
-  const addJob = () => {
-    setJobs((prev) => [
-      ...prev,
-      {
-        Company: "",
-        Belonging: "",
-        Description: { de: "", en: "" },
-        Stack: [],
-        EmployeeReferences: "",
-      },
-    ]);
-  };
-
-  const removeJob = (index: number) => {
-    setJobs((prev) => prev.filter((_, i) => i !== index));
-    resetTouched();
-  };
-
-  const handleSave = async () => {
-    if (errorCount > 0) {
-      revealAll();
-      setMessage(
-        `Fix ${errorCount} ${errorCount === 1 ? "field" : "fields"} before saving.`,
-      );
-      return;
-    }
-    setSaving(true);
-    setMessage(null);
-    const res = await fetch("/api/admin/experience", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(jobs),
-    });
-    setSaving(false);
-    setMessage(res.ok ? "Saved." : await saveErrorMessage(res));
-  };
-
-  if (loading) {
+  if (loadState !== "ready") {
     return (
       <AdminLayout title="Experience">
-        <p>Loading...</p>
+        {loadState === "loading" ? (
+          <p>Loading...</p>
+        ) : (
+          <p role="alert">
+            Could not load experience. Reload the page or log in again.
+          </p>
+        )}
       </AdminLayout>
     );
   }
 
   return (
-    <AdminLayout title="Experience">
+    <AdminLayout title="Experience" dirty={dirty}>
       <div className="mx-auto flex max-w-3xl flex-col gap-6">
         <h1 className="text-3xl font-bold">Experience</h1>
 
@@ -115,7 +74,8 @@ export default function AdminExperience() {
                   Entry {index + 1}
                 </span>
                 <button
-                  onClick={() => removeJob(index)}
+                  type="button"
+                  onClick={() => remove(index)}
                   className="text-sm text-[var(--color-danger)] hover:underline cursor-pointer"
                 >
                   Delete
@@ -126,7 +86,7 @@ export default function AdminExperience() {
                 label="Company"
                 required
                 value={job.Company}
-                onChange={(Company) => updateJob(index, { Company })}
+                onChange={(Company) => update(index, { Company })}
                 onBlur={() => touch(index, "Company")}
                 error={errorFor(index, "Company")}
               />
@@ -135,7 +95,7 @@ export default function AdminExperience() {
                 label={<>Belonging (e.g. &quot;2023 - Present&quot;)</>}
                 required
                 value={job.Belonging}
-                onChange={(Belonging) => updateJob(index, { Belonging })}
+                onChange={(Belonging) => update(index, { Belonging })}
                 onBlur={() => touch(index, "Belonging")}
                 error={errorFor(index, "Belonging")}
               />
@@ -145,7 +105,9 @@ export default function AdminExperience() {
                 multiline
                 required
                 value={job.Description.de}
-                onChange={(value) => updateDescription(index, "de", value)}
+                onChange={(de) =>
+                  update(index, { Description: { ...job.Description, de } })
+                }
                 onBlur={() => touch(index, "Description.de")}
                 error={errorFor(index, "Description.de")}
               />
@@ -155,7 +117,9 @@ export default function AdminExperience() {
                 multiline
                 required
                 value={job.Description.en}
-                onChange={(value) => updateDescription(index, "en", value)}
+                onChange={(en) =>
+                  update(index, { Description: { ...job.Description, en } })
+                }
                 onBlur={() => touch(index, "Description.en")}
                 error={errorFor(index, "Description.en")}
               />
@@ -163,7 +127,7 @@ export default function AdminExperience() {
                 label="Stack"
                 value={job.Stack}
                 options={stackOptions}
-                onChange={(tags) => updateStack(index, tags)}
+                onChange={(Stack) => update(index, { Stack })}
               />
               <Field
                 id={`job-${index}-EmployeeReferences`}
@@ -171,7 +135,7 @@ export default function AdminExperience() {
                 placeholder="/documents/example.pdf"
                 value={job.EmployeeReferences ?? ""}
                 onChange={(EmployeeReferences) =>
-                  updateJob(index, { EmployeeReferences })
+                  update(index, { EmployeeReferences })
                 }
                 onBlur={() => touch(index, "EmployeeReferences")}
                 error={errorFor(index, "EmployeeReferences")}
@@ -180,29 +144,15 @@ export default function AdminExperience() {
           ))}
         </div>
 
-        <div className="flex items-center gap-4">
-          <button
-            onClick={addJob}
-            className="rounded border border-[var(--color-border)] px-3 py-2 text-sm hover:border-[var(--color-accent)]/50 cursor-pointer"
-          >
-            + Add entry
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="rounded bg-[var(--color-accent)] px-4 py-2 font-semibold text-[var(--color-accent-contrast)] disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
-          >
-            {saving ? "Saving..." : "Save All"}
-          </button>
-          {message && (
-            <span
-              role="status"
-              className="text-sm text-[var(--color-text-tertiary)]"
-            >
-              {message}
-            </span>
-          )}
-        </div>
+        <SaveBar
+          onAdd={() => add(blankJob())}
+          onSave={save}
+          saving={saving}
+          dirty={dirty}
+          message={message}
+          savedOk={savedOk}
+          viewHref="/#experience"
+        />
       </div>
     </AdminLayout>
   );

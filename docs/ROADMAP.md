@@ -14,7 +14,6 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 
 ## P2 – Kleine Features
 
-- Admin: Vorschau-Link „Auf der Seite ansehen“ nach dem Speichern.
 - Projektbeschreibung „Portfolio“ erwähnt nur das Dark-Theme – es gibt jetzt
   auch ein Light-Theme (Inhalt, daher Jasons Entscheidung).
 
@@ -42,5 +41,8 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
   am Feld, dieselben Regeln serverseitig (`src/lib/contentRules.ts`).
 - Playwright-Tests (`npm run e2e`) inkl. Admin-Ablauf gegen einen
   In-Memory-Upstash-Ersatz, auch in der CI-Vorlage.
+- Admin: „Ungespeichert“-Anzeige, Rückfrage vor dem Verlassen, verständliche
+  Fehlermeldungen (auch bei abgelaufener Sitzung), „View on site“-Link nach
+  dem Speichern.
 - Sektions-Navigation der Startseite ist per Tastatur bedienbar (echte Links,
   `aria-current`), Social-Icons haben Namen für Screenreader.

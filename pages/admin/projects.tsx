@@ -1,55 +1,43 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import AdminLayout from "@/src/components/Admin/AdminLayout";
 import TagPickerField from "@/src/components/Admin/TagPickerField";
 import Field from "@/src/components/Admin/Field";
-import { useEntryErrors } from "@/src/components/Admin/useEntryErrors";
+import SaveBar from "@/src/components/Admin/SaveBar";
+import { useAdminCollection } from "@/src/components/Admin/useAdminCollection";
 import { validateProject } from "@/src/lib/contentRules";
-import { saveErrorMessage } from "@/src/components/Admin/saveErrorMessage";
+import { normalizeProjects } from "@/src/lib/validation";
 import { GithubProject } from "@/src/types/Types";
 
+const blankProject = (): GithubProject => ({
+  Year: "",
+  Name: "",
+  MadeAt: "",
+  Image: "",
+  Description: { de: "", en: "" },
+  BuiltWith: [],
+  Link: "",
+  frontPage: false,
+});
+
 export default function AdminProjects() {
-  const [projects, setProjects] = useState<GithubProject[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const { errorFor, touch, resetTouched, revealAll, errorCount } =
-    useEntryErrors(projects, validateProject);
-
-  useEffect(() => {
-    fetch("/api/admin/projects")
-      .then((res) => res.json())
-      .then((data: GithubProject[]) => setProjects(data))
-      .finally(() => setLoading(false));
-  }, []);
-
-  const updateProject = (index: number, patch: Partial<GithubProject>) => {
-    setProjects((prev) =>
-      prev.map((project, i) =>
-        i === index ? { ...project, ...patch } : project,
-      ),
-    );
-  };
-
-  const updateDescription = (
-    index: number,
-    lang: "de" | "en",
-    value: string,
-  ) => {
-    setProjects((prev) =>
-      prev.map((project, i) =>
-        i === index
-          ? {
-              ...project,
-              Description: { ...project.Description, [lang]: value },
-            }
-          : project,
-      ),
-    );
-  };
-
-  const updateBuiltWith = (index: number, tags: string[]) => {
-    updateProject(index, { BuiltWith: tags });
-  };
+  const {
+    items: projects,
+    loadState,
+    dirty,
+    saving,
+    message,
+    savedOk,
+    update,
+    add,
+    remove,
+    save,
+    errorFor,
+    touch,
+  } = useAdminCollection<GithubProject>({
+    endpoint: "/api/admin/projects",
+    validate: validateProject,
+    normalize: normalizeProjects,
+  });
 
   const builtWithOptions = useMemo(
     () =>
@@ -59,56 +47,22 @@ export default function AdminProjects() {
     [projects],
   );
 
-  const addProject = () => {
-    setProjects((prev) => [
-      ...prev,
-      {
-        Year: "",
-        Name: "",
-        MadeAt: "",
-        Image: "",
-        Description: { de: "", en: "" },
-        BuiltWith: [],
-        Link: "",
-        frontPage: false,
-      },
-    ]);
-  };
-
-  const removeProject = (index: number) => {
-    setProjects((prev) => prev.filter((_, i) => i !== index));
-    resetTouched();
-  };
-
-  const handleSave = async () => {
-    if (errorCount > 0) {
-      revealAll();
-      setMessage(
-        `Fix ${errorCount} ${errorCount === 1 ? "field" : "fields"} before saving.`,
-      );
-      return;
-    }
-    setSaving(true);
-    setMessage(null);
-    const res = await fetch("/api/admin/projects", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(projects),
-    });
-    setSaving(false);
-    setMessage(res.ok ? "Saved." : await saveErrorMessage(res));
-  };
-
-  if (loading) {
+  if (loadState !== "ready") {
     return (
       <AdminLayout title="Projects">
-        <p>Loading...</p>
+        {loadState === "loading" ? (
+          <p>Loading...</p>
+        ) : (
+          <p role="alert">
+            Could not load projects. Reload the page or log in again.
+          </p>
+        )}
       </AdminLayout>
     );
   }
 
   return (
-    <AdminLayout title="Projects">
+    <AdminLayout title="Projects" dirty={dirty}>
       <div className="mx-auto flex max-w-3xl flex-col gap-6">
         <h1 className="text-3xl font-bold">Projects</h1>
 
@@ -123,7 +77,8 @@ export default function AdminProjects() {
                   Entry {index + 1}
                 </span>
                 <button
-                  onClick={() => removeProject(index)}
+                  type="button"
+                  onClick={() => remove(index)}
                   className="text-sm text-[var(--color-danger)] hover:underline cursor-pointer"
                 >
                   Delete
@@ -136,7 +91,7 @@ export default function AdminProjects() {
                   placeholder="03-2026"
                   required
                   value={project.Year}
-                  onChange={(Year) => updateProject(index, { Year })}
+                  onChange={(Year) => update(index, { Year })}
                   onBlur={() => touch(index, "Year")}
                   error={errorFor(index, "Year")}
                 />
@@ -145,7 +100,7 @@ export default function AdminProjects() {
                   label="Name"
                   required
                   value={project.Name}
-                  onChange={(Name) => updateProject(index, { Name })}
+                  onChange={(Name) => update(index, { Name })}
                   onBlur={() => touch(index, "Name")}
                   error={errorFor(index, "Name")}
                 />
@@ -153,14 +108,14 @@ export default function AdminProjects() {
                   id={`project-${index}-MadeAt`}
                   label="Made at"
                   value={project.MadeAt}
-                  onChange={(MadeAt) => updateProject(index, { MadeAt })}
+                  onChange={(MadeAt) => update(index, { MadeAt })}
                 />
                 <Field
                   id={`project-${index}-Image`}
                   label="Image path"
                   placeholder="/images/example.png"
                   value={project.Image}
-                  onChange={(Image) => updateProject(index, { Image })}
+                  onChange={(Image) => update(index, { Image })}
                   onBlur={() => touch(index, "Image")}
                   error={errorFor(index, "Image")}
                 />
@@ -171,7 +126,9 @@ export default function AdminProjects() {
                 multiline
                 required={project.frontPage}
                 value={project.Description.de}
-                onChange={(value) => updateDescription(index, "de", value)}
+                onChange={(de) =>
+                  update(index, { Description: { ...project.Description, de } })
+                }
                 onBlur={() => touch(index, "Description.de")}
                 error={errorFor(index, "Description.de")}
               />
@@ -181,7 +138,9 @@ export default function AdminProjects() {
                 multiline
                 required={project.frontPage}
                 value={project.Description.en}
-                onChange={(value) => updateDescription(index, "en", value)}
+                onChange={(en) =>
+                  update(index, { Description: { ...project.Description, en } })
+                }
                 onBlur={() => touch(index, "Description.en")}
                 error={errorFor(index, "Description.en")}
               />
@@ -189,7 +148,7 @@ export default function AdminProjects() {
                 label="Built with"
                 value={project.BuiltWith}
                 options={builtWithOptions}
-                onChange={(tags) => updateBuiltWith(index, tags)}
+                onChange={(BuiltWith) => update(index, { BuiltWith })}
               />
               <Field
                 id={`project-${index}-Link`}
@@ -197,7 +156,7 @@ export default function AdminProjects() {
                 placeholder="https://github.com/..."
                 required
                 value={project.Link}
-                onChange={(Link) => updateProject(index, { Link })}
+                onChange={(Link) => update(index, { Link })}
                 onBlur={() => touch(index, "Link")}
                 error={errorFor(index, "Link")}
               />
@@ -206,7 +165,7 @@ export default function AdminProjects() {
                   type="checkbox"
                   checked={project.frontPage}
                   onChange={(e) =>
-                    updateProject(index, { frontPage: e.target.checked })
+                    update(index, { frontPage: e.target.checked })
                   }
                 />
                 Show on homepage
@@ -215,29 +174,15 @@ export default function AdminProjects() {
           ))}
         </div>
 
-        <div className="flex items-center gap-4">
-          <button
-            onClick={addProject}
-            className="rounded border border-[var(--color-border)] px-3 py-2 text-sm hover:border-[var(--color-accent)]/50 cursor-pointer"
-          >
-            + Add entry
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="rounded bg-[var(--color-accent)] px-4 py-2 font-semibold text-[var(--color-accent-contrast)] disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
-          >
-            {saving ? "Saving..." : "Save All"}
-          </button>
-          {message && (
-            <span
-              role="status"
-              className="text-sm text-[var(--color-text-tertiary)]"
-            >
-              {message}
-            </span>
-          )}
-        </div>
+        <SaveBar
+          onAdd={() => add(blankProject())}
+          onSave={save}
+          saving={saving}
+          dirty={dirty}
+          message={message}
+          savedOk={savedOk}
+          viewHref="/projects"
+        />
       </div>
     </AdminLayout>
   );

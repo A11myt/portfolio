@@ -6,6 +6,8 @@ import { trackConsoleErrors } from "./helpers";
 
 // These tests write to the (fake) content store and revalidate the public
 // pages, so they run one after another and put the seed back at the end.
+// The store is shared by the whole run: don't use --repeat-each with several
+// workers on this file.
 test.describe.configure({ mode: "serial" });
 
 async function fakeStore(request: APIRequestContext) {
@@ -60,6 +62,7 @@ test("invalid fields are shown at the field and nothing is saved", async ({
 }) => {
   await login(page);
   await page.goto("/admin/projects");
+  const before = await fakeStore(request);
   const name = page.locator("#project-0-Name");
   const year = page.locator("#project-0-Year");
   await expect(name).toHaveValue(projectsSeed[0].Name);
@@ -79,7 +82,7 @@ test("invalid fields are shown at the field and nothing is saved", async ({
   // The error text is linked to the input for screen readers.
   await expect(name).toHaveAccessibleDescription("Name is required.");
 
-  expect(await fakeStore(request)).toEqual({});
+  expect(await fakeStore(request)).toEqual(before);
 });
 
 test("saving projects updates the store and the public pages", async ({
@@ -91,6 +94,19 @@ test("saving projects updates the store and the public pages", async ({
   await page.locator("#project-0-Name").fill("  E2E Portfolio  ");
   await page.getByRole("button", { name: "Save All" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved.");
+
+  await expect(page.getByText("Unsaved changes")).toBeHidden();
+  await expect(page.locator("#project-0-Name")).toHaveValue("E2E Portfolio");
+  const view = page.getByRole("link", { name: "View on site ↗" });
+  await expect(view).toHaveAttribute("href", "/projects");
+
+  // Editing again makes the "Saved." state stale.
+  await page.locator("#project-0-MadeAt").fill("x");
+  await expect(page.getByText("Unsaved changes")).toBeVisible();
+  await expect(view).toBeHidden();
+  await expect(page.getByRole("status")).toHaveText("");
+  await page.locator("#project-0-MadeAt").fill(projectsSeed[0].MadeAt);
+  await expect(page.getByText("Unsaved changes")).toBeHidden();
 
   const stored = JSON.parse((await fakeStore(request))["content:projects"]);
   expect(stored).toHaveLength(projectsSeed.length);
@@ -121,4 +137,74 @@ test("a new experience entry survives a reload", async ({ page }) => {
   await expect(page.locator(`#job-${count}-Company`)).toHaveValue("E2E GmbH");
   await page.goto("/");
   await expect(page.locator("#experience").getByText("E2E GmbH")).toBeVisible();
+});
+
+test.describe("unsaved changes", () => {
+  test("nav links and logout ask before discarding edits", async ({ page }) => {
+    await login(page);
+    await page.goto("/admin/projects");
+    await expect(page.getByText("Unsaved changes")).toBeHidden();
+    await page.locator("#project-1-Name").fill("Pending edit");
+    await expect(page.getByText("Unsaved changes")).toBeVisible();
+
+    const prompts: string[] = [];
+    page.once("dialog", (d) => {
+      prompts.push(d.message());
+      void d.dismiss();
+    });
+    await page.getByRole("link", { name: "Dashboard" }).click();
+    await expect(page).toHaveURL(/\/admin\/projects$/);
+    await expect(page.locator("#project-1-Name")).toHaveValue("Pending edit");
+    expect(prompts).toEqual([
+      "You have unsaved changes. Leave this page and discard them?",
+    ]);
+
+    page.once("dialog", (d) => void d.dismiss());
+    await page.getByRole("button", { name: "Log out" }).click();
+    await expect(page).toHaveURL(/\/admin\/projects$/);
+
+    page.once("dialog", (d) => void d.accept());
+    await page.getByRole("link", { name: "Dashboard" }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+  });
+
+  test("closing the tab with edits triggers the browser prompt", async ({ page }) => {
+    await login(page);
+    await page.goto("/admin/experience");
+    await page.locator("#job-0-Company").fill("Pending");
+    const dialog = page.waitForEvent("dialog");
+    await page.close({ runBeforeUnload: true });
+    const d = await dialog;
+    expect(d.type()).toBe("beforeunload");
+    await d.accept();
+  });
+
+  test("an expired session keeps the edits and says what to do", async ({
+    page,
+    context,
+    request,
+  }) => {
+    await login(page);
+    await page.goto("/admin/experience");
+    await page.locator("#job-0-Company").fill("Keep me");
+    await context.clearCookies();
+    await page.getByRole("button", { name: "Save All" }).click();
+    await expect(page.getByRole("status")).toContainText("Session expired");
+    await expect(page.locator("#job-0-Company")).toHaveValue("Keep me");
+    await expect(page.getByText("Unsaved changes")).toBeVisible();
+    const stored = (await fakeStore(request))["content:experience"];
+    expect(stored ?? "").not.toContain("Keep me");
+  });
+
+  test("a failed load shows an error instead of an empty editor", async ({ page }) => {
+    await login(page);
+    await page.route("**/api/admin/projects", (route) =>
+      route.fulfill({ status: 500, body: "boom" }),
+    );
+    await page.goto("/admin/projects");
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Could not load projects" }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save All" })).toHaveCount(0);
+  });
 });

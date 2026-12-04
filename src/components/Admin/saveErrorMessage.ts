@@ -1,6 +1,7 @@
 /** Turns a failed admin `PUT` response into a short message for the save bar. */
 export async function saveErrorMessage(res: Response): Promise<string> {
-  if (res.status === 401) return "Session expired - please log in again.";
+  if (res.status === 401)
+    return "Session expired: log in again in a new tab (/admin/login), then click Save All - your edits stay here.";
   try {
     const body = (await res.json()) as {
       error?: string;

@@ -35,7 +35,7 @@ Sicherheit ?→4. Deckt die offenen Todos `7d35f2` (Feldvalidierung),
 - [x] **3. Admin-E2E mit Fake-Upstash** – kleiner lokaler HTTP-Server, der die
       Upstash-REST-Befehle `GET`/`SET` nachbildet; Test: Login, Feldfehler,
       Speichern, Änderung erscheint auf der öffentlichen Seite.
-- [ ] **4. Kein Datenverlust beim Bearbeiten** – „Ungespeichert“-Anzeige,
+- [x] **4. Kein Datenverlust beim Bearbeiten** – „Ungespeichert“-Anzeige,
       Warnung bei Seitenwechsel/Tab schließen, Server-Fehlertexte sichtbar,
       nach Speichern „Auf der Seite ansehen“-Link.
 - [ ] **5. Sortieren & sicheres Löschen** – Einträge hoch/runter schieben,
@@ -100,4 +100,16 @@ aktualisiert, neuer Erfahrungseintrag übersteht Reload. Gegenprobe: ohne
 `res.revalidate("/projects")` wird der Test rot. `afterAll` schreibt den Seed
 zurück, damit im `.next`-Cache keine Testdaten hängen bleiben (geprüft).
 Gesamt: 18 E2E-Tests, ~10 s.
-Nächster Schritt: Meilenstein 4 (kein Datenverlust beim Bearbeiten).
+
+Meilenstein 4 fertig: Gemeinsamer Hook `useAdminCollection` (vorher war die
+Lade-/Speicherlogik in beiden Seiten doppelt) und `SaveBar` (klebt unten,
+„Unsaved changes“, Status als `role="status"`, „View on site ↗“ nach dem
+Speichern). Sidebar-Links und Logout fragen bei ungespeicherten Änderungen
+nach, Tab schließen/Reload löst die Browser-Warnung aus. Lade-Fehler zeigen
+eine Meldung statt eines leeren Editors (vorher: Absturz bei `.map` auf einem
+Fehlerobjekt). Abgelaufene Sitzung: Änderungen bleiben, Meldung erklärt das
+Vorgehen. Nach dem Speichern übernimmt das Formular die getrimmten Werte.
+4 neue E2E-Tests (insgesamt 22), 3× hintereinander grün.
+Stolperstein: `--repeat-each` mit mehreren Workern auf `admin.spec.ts` teilt
+sich den Fake-Store und ist daher nicht aussagekräftig (im Kommentar notiert).
+Nächster Schritt: Meilenstein 5 (Sortieren & sicheres Löschen).

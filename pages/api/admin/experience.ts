@@ -4,23 +4,7 @@ import {
   getSessionTokenFromCookieHeader,
   verifySessionToken,
 } from "@/src/lib/auth";
-import { Job } from "@/src/types/Types";
-
-function isValidJobs(value: unknown): value is Job[] {
-  if (!Array.isArray(value)) return false;
-  return value.every((item) => {
-    const job = item as Partial<Job> | null;
-    return (
-      !!job &&
-      typeof job.Company === "string" &&
-      typeof job.Belonging === "string" &&
-      !!job.Description &&
-      typeof job.Description.de === "string" &&
-      typeof job.Description.en === "string" &&
-      Array.isArray(job.Stack)
-    );
-  });
-}
+import { isValidJobs, normalizeJobs } from "@/src/lib/validation";
 
 export default async function handler(
   req: NextApiRequest,
@@ -42,7 +26,7 @@ export default async function handler(
       return res.status(400).json({ error: "Invalid payload" });
     }
     try {
-      await saveExperience(req.body);
+      await saveExperience(normalizeJobs(req.body));
     } catch (err) {
       console.error("Failed to save experience", err);
       return res.status(500).json({ error: "Failed to save" });

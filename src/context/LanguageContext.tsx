@@ -52,6 +52,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     } catch {}
   }, [router.query.lang]);
 
+  // Keep <html lang> in sync so screen readers and search engines get the
+  // right language (_document.tsx can only render a static default).
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
   const setLanguage = (next: Language) => {
     setLanguageState(next);
     try {

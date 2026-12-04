@@ -21,6 +21,8 @@ type HomeProps = {
 export default function Home({ jobs, projects }: HomeProps) {
   const [locationHash, setLocationHash] = useState("#about");
   const observerReady = useRef(false);
+  const programmaticScroll = useRef(false);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const { language, toggleLanguage } = useLanguage();
 
@@ -41,68 +43,68 @@ export default function Home({ jobs, projects }: HomeProps) {
   }, []);
 
   const handleItemClick = (hash: string) => {
-    setLocationHash(hash);
     const element = document.getElementById(hash.replace("#", ""));
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth" });
-      setTimeout(() => {
-        window.history.replaceState(null, "", hash);
-      }, 300);
-    }
+    if (!element) return;
+
+    setLocationHash(hash);
+    window.history.replaceState(null, "", hash);
+
+    // Pause the observer while the smooth scroll passes through other
+    // sections, otherwise they briefly (or permanently) steal the highlight.
+    programmaticScroll.current = true;
+    const container = scrollContainerRef.current;
+    const release = () => {
+      programmaticScroll.current = false;
+      clearTimeout(fallback);
+      container?.removeEventListener("scrollend", release);
+    };
+    container?.addEventListener("scrollend", release, { once: true });
+    // Browsers without `scrollend` (or a click that doesn't scroll at all).
+    const fallback = setTimeout(release, 1200);
+
+    element.scrollIntoView({ behavior: "smooth" });
   };
 
   useEffect(() => {
-    const createObserver = () => {
-      observerReady.current = false;
+    observerReady.current = false;
 
-      const thresholdValue = window.innerWidth <= 768 ? 0 : 0.5;
-
-      const observer = new IntersectionObserver(
-        (entries) => {
-          if (!observerReady.current) return;
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              const id = entry.target.getAttribute("id");
-              if (id && `#${id}` !== window.location.hash) {
-                window.history.replaceState(null, "", `#${id}`);
-                setLocationHash(`#${id}`);
-              }
+    // A section is "active" while it crosses the horizontal centre line of the
+    // viewport. Unlike a 50 % visibility threshold this also works for
+    // sections taller than twice the viewport (e.g. #projects on mobile).
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!observerReady.current || programmaticScroll.current) return;
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const id = entry.target.getAttribute("id");
+            if (id && `#${id}` !== window.location.hash) {
+              window.history.replaceState(null, "", `#${id}`);
+              setLocationHash(`#${id}`);
             }
-          });
-        },
-        { threshold: thresholdValue },
-      );
-
-      const sections = document.querySelectorAll("section");
-      sections.forEach((section) => observer.observe(section));
-
-      // Skip the initial intersection batch (fires synchronously on observe())
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          observerReady.current = true;
+          }
         });
+      },
+      { rootMargin: "-50% 0px -50% 0px", threshold: 0 },
+    );
+
+    const sections = document.querySelectorAll("section[id]");
+    sections.forEach((section) => observer.observe(section));
+
+    // Skip the initial intersection batch (fires synchronously on observe())
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        observerReady.current = true;
       });
+    });
 
-      return observer;
-    };
-
-    let observer = createObserver();
-
-    const handleResize = () => {
-      observer.disconnect();
-      observer = createObserver();
-    };
-
-    window.addEventListener("resize", handleResize);
-
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", handleResize);
-    };
+    return () => observer.disconnect();
   }, []);
 
   return (
-    <div className={`bg-grid overflow-auto w-full h-[100vh] fixed`}>
+    <div
+      ref={scrollContainerRef}
+      className={`bg-grid overflow-auto w-full h-[100vh] fixed`}
+    >
       <Seo
         title="Jason Johnson - Portfolio"
         description="Jason Johnson's portfolio website — Full Stack Developer projects, experience and skills."

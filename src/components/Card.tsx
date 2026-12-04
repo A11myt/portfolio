@@ -35,7 +35,7 @@ export function ProjectCard(props: { repo: GithubProject; lang: Language }) {
           {props.repo.BuiltWith.map((tech, index) => (
             <p
               key={index}
-              className="text-xs rounded-full px-2 py-0.5 border bg-[var(--color-surface-alt)]/50 border-blue-600/50"
+              className="text-xs rounded-full px-2 py-0.5 border bg-[var(--color-surface-alt)]/50 border-[var(--color-accent)]/50"
             >
               {tech}
             </p>
@@ -63,12 +63,12 @@ export function JobCard(props: {
       className={`duration-300 w-full md:grid md:grid-cols-[25%_75%] p-2 min-h-40 rounded border border-transparent hover:bg-[var(--color-hover)] backdrop-blur  cursor-pointer hover:shadow-[0_0_10px_var(--color-accent)] `}
       onClick={props.onClick}
     >
-      <div className="hidden md:block text-sm text-gray-400">
+      <div className="hidden md:block text-sm text-[var(--color-text-secondary)]">
         {props.job.Belonging}
       </div>
       <div className="px-2 h-full gap-1 flex flex-col justify-between">
         <h2 className="font-bold text-lg">{props.job.Company}</h2>
-        <div className="md:hidden text-sm pb-2 text-gray-400">
+        <div className="md:hidden text-sm pb-2 text-[var(--color-text-secondary)]">
           {props.job.Belonging}
         </div>
         <p className="">{truncatedDescription} </p>
@@ -76,7 +76,7 @@ export function JobCard(props: {
           {props.job.Stack.map((tech, index) => (
             <p
               key={index}
-              className="flex  rounded-full  px-2 py-0.5 border bg-[var(--color-surface-alt)]/50 border-blue-600/50"
+              className="flex  rounded-full  px-2 py-0.5 border bg-[var(--color-surface-alt)]/50 border-[var(--color-accent)]/50"
             >
               {tech}
             </p>

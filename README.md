@@ -34,5 +34,19 @@ npx tsc --noEmit
 npm run build
 ```
 
-Die Unit-Tests (Vitest, `tests/`) decken Hilfsfunktionen ab (Auth, Validierung, Datumsformat, Sortierung); Komponenten- und E2E-Tests fehlen noch. Details zur Architektur stehen in [`CLAUDE.md`](./CLAUDE.md),
+Die Vitest-Tests (`tests/`) decken Hilfsfunktionen (Auth, Validierung,
+Datumsformat, Sortierung, Kontakt) und die API-Routen (`/api/admin/*`,
+`/api/contact`, mit gemocktem Redis und `fetch`) ab; Komponenten- und
+E2E-Tests fehlen noch.
+
+## CI und Deploy
+
+- **CI:** Eine fertige GitHub-Actions-Vorlage liegt in
+  [`docs/ci/ci.yml`](./docs/ci/ci.yml) (lint, test, tsc, build auf Node 24).
+  Aktivieren mit `git mv docs/ci/ci.yml .github/workflows/ci.yml` – der Push
+  braucht ein Token mit `workflow`-Scope.
+- **Vercel-Deploy prüfen:** Jeder Push erzeugt ein Vercel-Deployment; der
+  Status steht am Commit bzw. PR („Vercel – Preview“). Schlägt er fehl:
+  `npx vercel inspect <deployment-url> --logs`. Die Node-Version kommt aus
+  `engines.node` in `package.json` (24.x). Details zur Architektur stehen in [`CLAUDE.md`](./CLAUDE.md),
 Ideen und Prioritäten in [`docs/ROADMAP.md`](./docs/ROADMAP.md).

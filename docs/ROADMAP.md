@@ -6,20 +6,17 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 ## P1 – Bugs / Qualität
 
 - **Tests ausbauen:** Vitest-Unit-Tests für Auth, Validierung, Datumsformat und
-  Sortierung gibt es (`npm test`). Fehlt noch: Playwright-Smoke-Test
-  (Startseite lädt, Sprache/Theme umschalten, Hash-Navigation) und Tests für
-  die API-Routen (Session-Check, 400 bei kaputtem Payload).
-- **CI:** GitHub Action mit `npm ci && npm run lint && npm test && npx tsc --noEmit && npm run build`
-  (braucht ein Token mit `workflow`-Scope, siehe TODO-Jason.md).
+  Sortierung sowie die API-Routen gibt es (`npm test`). Fehlt noch:
+  Playwright-Smoke-Test (Startseite lädt, Sprache/Theme umschalten,
+  Hash-Navigation, Login-Redirect von `/admin`).
+- **CI:** Vorlage liegt in `docs/ci/ci.yml`, muss nur nach
+  `.github/workflows/` verschoben werden (Token mit `workflow`-Scope, siehe
+  TODO-Jason.md).
 
 ## P2 – Kleine Features
 
 - Admin: Validierung beim Speichern (Pflichtfelder, `Year` im Format `MM-YYYY`).
 - Admin: Vorschau-Link „Auf der Seite ansehen“ nach dem Speichern.
-- Restliche hart codierte Farben (`text-blue-500` für Links in der
-  Projekttabelle) auf `--color-*`-Variablen umstellen.
-- `/projects`-Tabelle: `Year`-Spalte ist nur per Klick auf den Kopf sortierbar,
-  ohne Tastaturbedienung (`<th>` statt `<button>`) – Barrierefreiheit.
 - Projektbeschreibung „Portfolio“ erwähnt nur das Dark-Theme – es gibt jetzt
   auch ein Light-Theme (Inhalt, daher Jasons Entscheidung).
 
@@ -39,3 +36,7 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 - Admin-API trimmt Namen/Tags beim Speichern; strengere Payload-Prüfung.
 - Karten nutzen `--color-*`-Variablen statt `text-gray-400`/`border-blue-600`.
 - Vitest-Setup mit ersten Unit-Tests.
+- Vitest-Tests für `/api/admin/*` und `/api/contact` (gemocktes Redis/`fetch`).
+- `/projects`: Jahr-Spalte per Tastatur sortierbar (`<button>` + `aria-sort`),
+  Links in Akzentfarbe; Sprachumschalter ist überall ein echter Button.
+- CI-Vorlage `docs/ci/ci.yml`.

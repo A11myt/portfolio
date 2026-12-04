@@ -1,0 +1,35 @@
+# Vorlage für .github/workflows/ci.yml
+# Aktivieren (braucht ein Token mit `workflow`-Scope bzw. einen Push von Jason):
+#   mkdir -p .github/workflows && git mv docs/ci/ci.yml .github/workflows/ci.yml
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npx tsc --noEmit
+      # Ohne Redis-/Admin-Env-Vars baut die Seite aus dem JSON-Seed in data/.
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1

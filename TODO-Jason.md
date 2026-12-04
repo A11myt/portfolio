@@ -23,10 +23,14 @@ Punkte, die Claude nicht selbst entscheiden oder erledigen soll.
       beim Speichern – einmal im Admin-Panel auf „Save All“ klicken genügt.
 - [ ] **Text des Projekts „Portfolio“** erwähnt nur das Dark-Theme – ggf. anpassen.
 - [ ] **CI-Workflow freischalten:** `.github/workflows/` kann Claude ohne Token
-      mit `workflow`-Scope nicht pushen. Vorschlag: Job mit `npm ci`,
-      `npm run lint`, `npm test`, `npx tsc --noEmit`, `npm run build`.
-- [ ] **Tag-Farbe prüfen:** Die Technologie-Chips auf Karten haben jetzt einen
-      Rand in der Akzentfarbe (Orange) statt Blau, damit Hell/Dunkel konsistent
+      mit `workflow`-Scope nicht pushen. Die fertige Datei liegt in
+      `docs/ci/ci.yml` – einmal `mkdir -p .github/workflows && git mv
+      docs/ci/ci.yml .github/workflows/ci.yml`, committen, pushen. Danach ggf.
+      in den Branch-Protection-Regeln von `main` den Check „CI / verify“
+      als Pflicht setzen.
+- [ ] **Tag-Farbe prüfen:** Die Technologie-Chips auf Karten (und jetzt auch im
+      Erfahrungs-Modal) haben jetzt einen Rand in der Akzentfarbe (Orange)
+      statt Blau, die Links in der `/projects`-Tabelle ebenfalls Orange, damit Hell/Dunkel konsistent
       sind. Wenn Blau gewollt war, sag Bescheid – dann bekommt es eine eigene
       `--color-*`-Variable.
 - [ ] **Vercel: Node-Version prüfen.** Deploys schlugen seit `16d02d2` sofort

@@ -39,8 +39,11 @@ Die Vitest-Tests (`tests/`) decken Hilfsfunktionen (Auth, Validierung,
 Datumsformat, Sortierung, Kontakt) und die API-Routen (`/api/admin/*`,
 `/api/contact`, mit gemocktem Redis und `fetch`) ab. Die Playwright-Tests
 (`e2e/`) prüfen im echten Browser Startseite, Sprache/Theme per Tastatur,
-Hash-Navigation, Unterseiten und das Admin-Gate; Playwright startet dafür
-selbst `next start` auf Port 4310 mit einem Wegwerf-Admin-Passwort.
+Hash-Navigation, Unterseiten, das Admin-Gate und den Admin-Ablauf (Login,
+Feldfehler, Speichern → öffentliche Seite aktualisiert). Playwright startet
+dafür selbst `next start` auf Port 4310 mit einem Wegwerf-Admin-Passwort und
+einen In-Memory-Ersatz für Upstash (`e2e/fake-upstash.mjs`, Port 4311) –
+kein echtes Redis nötig.
 
 ## CI und Deploy
 

@@ -32,7 +32,7 @@ Sicherheit ?→4. Deckt die offenen Todos `7d35f2` (Feldvalidierung),
 - [x] **2. Playwright-Smoke (`npm run e2e`)** – Startseite lädt ohne
       Konsolenfehler, Sprache/Theme per Tastatur, Hash-Navigation,
       `/admin` → Login-Redirect. In `docs/ci/ci.yml` aufnehmen.
-- [ ] **3. Admin-E2E mit Fake-Upstash** – kleiner lokaler HTTP-Server, der die
+- [x] **3. Admin-E2E mit Fake-Upstash** – kleiner lokaler HTTP-Server, der die
       Upstash-REST-Befehle `GET`/`SET` nachbildet; Test: Login, Feldfehler,
       Speichern, Änderung erscheint auf der öffentlichen Seite.
 - [ ] **4. Kein Datenverlust beim Bearbeiten** – „Ungespeichert“-Anzeige,
@@ -91,4 +91,13 @@ Tastatur erreichbar) – jetzt `<nav>` mit echten `<a href="#…">` und
 Report hoch.
 Stolperstein: `npm run e2e` braucht vorher `npm run build` (bewusst, damit
 gegen den Produktionsbuild getestet wird).
-Nächster Schritt: Meilenstein 3 (Fake-Upstash + Admin-E2E).
+
+Meilenstein 3 fertig: `e2e/fake-upstash.mjs` (In-Memory, base64 wie das
+Original, mit dem echten `@upstash/redis`-Client geprüft), von Playwright
+mitgestartet. `e2e/admin.spec.ts`: Login/Logout, Feldfehler (inkl.
+`aria-describedby` und Fokus), Speichern → Store + `/projects` + Startseite
+aktualisiert, neuer Erfahrungseintrag übersteht Reload. Gegenprobe: ohne
+`res.revalidate("/projects")` wird der Test rot. `afterAll` schreibt den Seed
+zurück, damit im `.next`-Cache keine Testdaten hängen bleiben (geprüft).
+Gesamt: 18 E2E-Tests, ~10 s.
+Nächster Schritt: Meilenstein 4 (kein Datenverlust beim Bearbeiten).

@@ -3,6 +3,7 @@ import { useState, useMemo } from 'react';
 import { GetStaticProps } from 'next';
 import Link from 'next/link';
 import { DateConverter } from '@/src/utils/DateConverter';
+import { sortProjectsByYear } from '@/src/utils/projectYear';
 import { faArrowLeft, faLanguage, faArrowDownWideShort, faArrowUpWideShort, } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import ThemeToggle from '@/src/components/ThemeToggle';
@@ -20,21 +21,10 @@ export default function Index({ projects: repos }: IndexProps) {
 
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
-  const parseDate = (dateStr: string) => {
-    const [month, year] = dateStr.split('-');
-    const monthIndex = new Date(Date.parse(month + ' 1, 2021')).getMonth();
-    return new Date(parseInt(year), monthIndex);
-  };
-
-  const sortedRepos = useMemo(() => {
-    return [...repos].sort((a, b) => {
-      const dateA = parseDate(a.Year);
-      const dateB = parseDate(b.Year);
-      return sortOrder === 'asc'
-        ? dateA.getTime() - dateB.getTime()
-        : dateB.getTime() - dateA.getTime();
-    });
-  }, [repos, sortOrder]);
+  const sortedRepos = useMemo(
+    () => sortProjectsByYear(repos, sortOrder),
+    [repos, sortOrder],
+  );
 
   const toggleSortOrder = () => {
     setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
@@ -77,10 +67,10 @@ export default function Index({ projects: repos }: IndexProps) {
                       key={i}
                       className="border-b border-[var(--color-text-primary)]/20 even:bg-[var(--color-surface)]/50 odd:bg-[var(--color-text-primary)]/5 "
                     >
-                      <td className="px-4 py-4">{DateConverter('de', repo.Year)}</td>
+                      <td className="px-4 py-4">{DateConverter(language, repo.Year)}</td>
                       <td className="px-4 py-2">{repo.Name}</td>
                       <td className="px-4 py-2">{repo.MadeAt}</td>
-                      <td className="px-4 py-2">{repo.BuiltWith}</td>
+                      <td className="px-4 py-2">{repo.BuiltWith.join(', ')}</td>
                       <td className="px-4 py-2">
                         <a
                           href={repo.Link}

@@ -10,5 +10,8 @@ export const DateConverter = (lang: Language, date: string): string => {
   };
 
   const monthName = writtenMonth[lang][monthIndex];
+  // Malformed input (e.g. a half-typed admin entry): show it as-is rather
+  // than "undefined - undefined".
+  if (!monthName || !/^\d{4}$/.test(year ?? "")) return date;
   return `${monthName} - ${year}`;
 };

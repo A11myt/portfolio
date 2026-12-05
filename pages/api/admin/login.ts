@@ -1,6 +1,23 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import bcrypt from "bcryptjs";
 import { createSessionCookie } from "@/src/lib/auth";
+import {
+  clearRateLimit,
+  getClientIp,
+  hitRateLimit,
+  type RateLimitPolicy,
+} from "@/src/lib/rateLimit";
+
+/**
+ * Brute-force guard: every attempt counts, a successful login clears the
+ * counter. With bcrypt's cost this caps guessing at a few dozen tries per
+ * hour per IP.
+ */
+export const LOGIN_RATE_LIMIT: RateLimitPolicy = {
+  name: "login",
+  max: 10,
+  windowSeconds: 15 * 60,
+};
 
 export default async function handler(
   req: NextApiRequest,
@@ -9,6 +26,15 @@ export default async function handler(
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const ip = getClientIp(
+    req.headers["x-forwarded-for"],
+    req.socket.remoteAddress,
+  );
+  if (!(await hitRateLimit(LOGIN_RATE_LIMIT, ip))) {
+    res.setHeader("Retry-After", String(LOGIN_RATE_LIMIT.windowSeconds));
+    return res.status(429).json({ error: "Too many attempts" });
   }
 
   const passwordHash = process.env.ADMIN_PASSWORD_HASH;
@@ -23,6 +49,7 @@ export default async function handler(
     return res.status(401).json({ error: "Invalid credentials" });
   }
 
+  await clearRateLimit(LOGIN_RATE_LIMIT, ip);
   res.setHeader("Set-Cookie", await createSessionCookie());
   return res.status(200).json({ ok: true });
 }

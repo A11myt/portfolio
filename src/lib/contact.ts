@@ -1,5 +1,6 @@
-import { createHash } from "node:crypto";
-import { Redis } from "@upstash/redis";
+import { hitRateLimit, type RateLimitPolicy } from "@/src/lib/rateLimit";
+
+export { getClientIp } from "@/src/lib/rateLimit";
 
 export const CONTACT_LIMITS = {
   name: 100,
@@ -11,6 +12,12 @@ export const CONTACT_LIMITS = {
 /** Max. submissions per client within one window. */
 export const RATE_LIMIT_MAX = 5;
 export const RATE_LIMIT_WINDOW_SECONDS = 60 * 60;
+
+export const CONTACT_RATE_LIMIT: RateLimitPolicy = {
+  name: "contact",
+  max: RATE_LIMIT_MAX,
+  windowSeconds: RATE_LIMIT_WINDOW_SECONDS,
+};
 
 export type ContactMessage = { name: string; email: string; message: string };
 
@@ -57,66 +64,9 @@ export function validateContactMessage(body: unknown): ContactValidation {
   return { ok: true, value: { name, email, message } };
 }
 
-/** First hop of x-forwarded-for (set by Vercel), else the socket address. */
-export function getClientIp(
-  forwardedFor: string | string[] | undefined,
-  remoteAddress: string | undefined,
-): string {
-  const header = Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor;
-  const first = header?.split(",")[0]?.trim();
-  return first || remoteAddress || "unknown";
-}
-
-// Only a hash of the IP is used as rate-limit key, never the raw address.
-function hashIp(ip: string): string {
-  return createHash("sha256").update(ip).digest("hex").slice(0, 32);
-}
-
-function getRedis(): Redis | null {
-  const url = process.env.REDIS_REST_URL;
-  const token = process.env.REDIS_REST_TOKEN;
-  if (!url || !token) return null;
-  return new Redis({ url, token });
-}
-
-// Per-instance fallback when Redis isn't configured. Serverless instances
-// don't share it, so it's weaker than the Redis limiter, but still stops a
-// single client hammering one warm instance.
-const memoryBuckets = new Map<string, { count: number; resetAt: number }>();
-
-export function memoryRateLimit(
-  key: string,
-  now: number = Date.now(),
-  max: number = RATE_LIMIT_MAX,
-  windowMs: number = RATE_LIMIT_WINDOW_SECONDS * 1000,
-): boolean {
-  const bucket = memoryBuckets.get(key);
-  if (!bucket || bucket.resetAt <= now) {
-    memoryBuckets.set(key, { count: 1, resetAt: now + windowMs });
-    return true;
-  }
-  bucket.count += 1;
-  return bucket.count <= max;
-}
-
-export function resetMemoryRateLimit(): void {
-  memoryBuckets.clear();
-}
-
 /** Returns true if the request is allowed. Fixed window per hashed IP. */
 export async function checkRateLimit(ip: string): Promise<boolean> {
-  const key = `ratelimit:contact:${hashIp(ip)}`;
-  const redis = getRedis();
-  if (redis) {
-    try {
-      const count = await redis.incr(key);
-      if (count === 1) await redis.expire(key, RATE_LIMIT_WINDOW_SECONDS);
-      return count <= RATE_LIMIT_MAX;
-    } catch {
-      // Redis down: fall through to the in-memory limiter.
-    }
-  }
-  return memoryRateLimit(key);
+  return hitRateLimit(CONTACT_RATE_LIMIT, ip);
 }
 
 export function isMailConfigured(): boolean {

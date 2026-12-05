@@ -21,6 +21,10 @@ export default function AdminLogin() {
 
     setSubmitting(false);
 
+    if (res.status === 429) {
+      setError("Too many attempts. Please wait 15 minutes and try again.");
+      return;
+    }
     if (!res.ok) {
       setError("Wrong password.");
       return;
@@ -44,13 +48,19 @@ export default function AdminLogin() {
         </h1>
         <input
           type="password"
+          aria-label="Password"
+          autoComplete="current-password"
           autoFocus
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Password"
           className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none"
         />
-        {error && <p className="text-sm text-[var(--color-danger)]">{error}</p>}
+        {error && (
+          <p role="alert" className="text-sm text-[var(--color-danger)]">
+            {error}
+          </p>
+        )}
         <button
           type="submit"
           disabled={submitting}

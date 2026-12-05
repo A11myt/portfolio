@@ -20,7 +20,8 @@ import * as content from "@/src/lib/content";
 import { createSessionCookie } from "@/src/lib/auth";
 import experienceHandler from "@/pages/api/admin/experience";
 import projectsHandler from "@/pages/api/admin/projects";
-import loginHandler from "@/pages/api/admin/login";
+import loginHandler, { LOGIN_RATE_LIMIT } from "@/pages/api/admin/login";
+import { resetMemoryRateLimit } from "@/src/lib/rateLimit";
 import statusHandler from "@/pages/api/admin/status";
 import backupHandler from "@/pages/api/admin/backup";
 
@@ -170,7 +171,20 @@ describe.each([
 describe("/api/admin/login", () => {
   beforeAll(async () => {
     process.env.ADMIN_PASSWORD_HASH = await bcrypt.hash("correct horse", 4);
+    // No Redis: the route must fall back to the in-memory limiter.
+    delete process.env.REDIS_REST_URL;
+    delete process.env.REDIS_REST_TOKEN;
   });
+  beforeEach(() => resetMemoryRateLimit());
+
+  const attempt = async (password: string, ip = "203.0.113.5") => {
+    const res = mockResponse();
+    await loginHandler(
+      mockRequest({ method: "POST", body: { password }, remoteAddress: ip }),
+      res,
+    );
+    return res;
+  };
 
   it("405s on GET", async () => {
     const res = mockResponse();
@@ -195,6 +209,27 @@ describe("/api/admin/login", () => {
     );
     expect(res.statusCode).toBe(200);
     expect(String(res.headers["set-cookie"])).toMatch(/^admin_session=.*HttpOnly/i);
+  });
+
+  it(`429s after ${LOGIN_RATE_LIMIT.max} attempts, even with the right password`, async () => {
+    for (let i = 0; i < LOGIN_RATE_LIMIT.max; i++) {
+      expect((await attempt("nope")).statusCode).toBe(401);
+    }
+    const blocked = await attempt("correct horse");
+    expect(blocked.statusCode).toBe(429);
+    expect(blocked.headers["retry-after"]).toBe(String(LOGIN_RATE_LIMIT.windowSeconds));
+    expect(blocked.headers["set-cookie"]).toBeUndefined();
+
+    // Other clients are not affected.
+    expect((await attempt("correct horse", "198.51.100.9")).statusCode).toBe(200);
+  });
+
+  it("a successful login resets the counter", async () => {
+    for (let i = 0; i < LOGIN_RATE_LIMIT.max - 1; i++) await attempt("nope");
+    expect((await attempt("correct horse")).statusCode).toBe(200);
+    for (let i = 0; i < LOGIN_RATE_LIMIT.max - 1; i++) {
+      expect((await attempt("nope")).statusCode).toBe(401);
+    }
   });
 });
 

@@ -1,11 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import {
-  RATE_LIMIT_MAX,
-  getClientIp,
-  memoryRateLimit,
-  resetMemoryRateLimit,
-  validateContactMessage,
-} from "@/src/lib/contact";
+import { describe, expect, it } from "vitest";
+import { getClientIp, validateContactMessage } from "@/src/lib/contact";
 
 const valid = {
   name: "  Ada  ",
@@ -66,23 +60,5 @@ describe("getClientIp", () => {
   it("falls back to the socket address, then 'unknown'", () => {
     expect(getClientIp(undefined, "127.0.0.1")).toBe("127.0.0.1");
     expect(getClientIp("", undefined)).toBe("unknown");
-  });
-});
-
-describe("memoryRateLimit", () => {
-  beforeEach(() => resetMemoryRateLimit());
-
-  it("allows up to the max within a window, then blocks", () => {
-    for (let i = 0; i < RATE_LIMIT_MAX; i++) {
-      expect(memoryRateLimit("k", 0)).toBe(true);
-    }
-    expect(memoryRateLimit("k", 0)).toBe(false);
-    expect(memoryRateLimit("other", 0)).toBe(true);
-  });
-
-  it("resets after the window", () => {
-    for (let i = 0; i <= RATE_LIMIT_MAX; i++) memoryRateLimit("k", 0, 5, 1000);
-    expect(memoryRateLimit("k", 500, 5, 1000)).toBe(false);
-    expect(memoryRateLimit("k", 1000, 5, 1000)).toBe(true);
   });
 });

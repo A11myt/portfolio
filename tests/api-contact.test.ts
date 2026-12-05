@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockRequest, mockResponse } from "./helpers/apiMocks";
-import { RATE_LIMIT_MAX, resetMemoryRateLimit } from "@/src/lib/contact";
+import { RATE_LIMIT_MAX } from "@/src/lib/contact";
+import { resetMemoryRateLimit } from "@/src/lib/rateLimit";
 import contactHandler from "@/pages/api/contact";
 
 const validBody = {

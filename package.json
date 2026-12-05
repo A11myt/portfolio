@@ -11,7 +11,8 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:update-snapshots": "playwright test --project visual --update-snapshots"
   },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "^7.2.0",

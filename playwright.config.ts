@@ -26,6 +26,9 @@ import {
  * triggers an on-demand revalidation (an admin save of the seed) and runs in
  * its own project after `admin`, so neither spec rewrites the store while the
  * other one checks it.
+ *
+ * `visual` (screenshot comparison) runs after `contact`, so the homepage it
+ * captures is the same on every run.
  */
 
 const desktop = { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } };
@@ -43,7 +46,7 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: ["admin.spec.ts", "contact.spec.ts"],
+      testIgnore: ["admin.spec.ts", "contact.spec.ts", "visual.spec.ts"],
       use: desktop,
     },
     { name: "admin", testMatch: "admin.spec.ts", use: desktop },
@@ -51,6 +54,14 @@ export default defineConfig({
       name: "contact",
       testMatch: "contact.spec.ts",
       dependencies: ["admin"],
+      use: desktop,
+    },
+    // Screenshot comparison; last, so `/` already shows the contact section
+    // (see e2e/visual.spec.ts).
+    {
+      name: "visual",
+      testMatch: "visual.spec.ts",
+      dependencies: ["contact"],
       use: desktop,
     },
   ],

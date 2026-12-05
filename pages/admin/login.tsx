@@ -25,6 +25,10 @@ export default function AdminLogin() {
       setError("Too many attempts. Please wait 15 minutes and try again.");
       return;
     }
+    if (res.status === 503) {
+      setError("Session store unavailable. Please try again later.");
+      return;
+    }
     if (!res.ok) {
       setError("Wrong password.");
       return;

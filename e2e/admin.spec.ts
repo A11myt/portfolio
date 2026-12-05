@@ -56,6 +56,36 @@ test("login, navigate and log out", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("too many failed logins are blocked, other clients are not", async ({
+  browser,
+}) => {
+  // Own client IP so the limit doesn't hit the other admin tests.
+  const context = await browser.newContext({
+    extraHTTPHeaders: { "x-forwarded-for": "203.0.113.77" },
+  });
+  const page = await context.newPage();
+  await page.goto("/admin/login");
+  const password = page.getByLabel("Password");
+  for (let i = 0; i < 10; i++) {
+    await password.fill(`wrong-${i}`);
+    const response = page.waitForResponse("**/api/admin/login");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    expect((await response).status()).toBe(401);
+    await expect(page.locator("form [role=alert]")).toHaveText("Wrong password.");
+  }
+  // Even the right password is refused now.
+  await password.fill(E2E_ADMIN_PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.locator("form [role=alert]")).toHaveText(/Too many attempts/);
+  await expect(page).toHaveURL(/\/admin\/login$/);
+  await context.close();
+
+  // Default client (no forwarded IP) can still log in.
+  const other = await browser.newPage();
+  await login(other);
+  await other.close();
+});
+
 test("invalid fields are shown at the field and nothing is saved", async ({
   page,
   request,

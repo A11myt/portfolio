@@ -15,6 +15,7 @@ beforeEach(() => {
   // No Redis in tests: the route must fall back to the in-memory limiter.
   delete process.env.REDIS_REST_URL;
   delete process.env.REDIS_REST_TOKEN;
+  delete process.env.RESEND_API_URL;
   process.env.RESEND_API_KEY = "re_test";
   process.env.CONTACT_TO_EMAIL = "to@example.com";
   process.env.CONTACT_FROM_EMAIL = "Portfolio <from@example.com>";
@@ -77,6 +78,14 @@ describe("/api/contact", () => {
     const payload = JSON.parse(init.body);
     expect(payload.reply_to).toBe("ada@example.com");
     expect(payload.to).toEqual(["to@example.com"]);
+  });
+
+  it("uses RESEND_API_URL when set (e2e fake), without a trailing slash", async () => {
+    process.env.RESEND_API_URL = "http://localhost:4312/";
+    const res = mockResponse();
+    await contactHandler(post(validBody), res);
+    expect(res.statusCode).toBe(200);
+    expect(fetchMock.mock.calls[0][0]).toBe("http://localhost:4312/emails");
   });
 
   it("502s when the mail provider fails", async () => {

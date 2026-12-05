@@ -127,9 +127,21 @@ export function isMailConfigured(): boolean {
   );
 }
 
+const RESEND_DEFAULT_URL = "https://api.resend.com";
+
+/**
+ * Base URL of the Resend API. `RESEND_API_URL` exists only so the Playwright
+ * tests can point the server at `e2e/fake-resend.mjs`; leave it unset in
+ * production.
+ */
+export function getResendApiUrl(): string {
+  const url = process.env.RESEND_API_URL?.trim();
+  return (url || RESEND_DEFAULT_URL).replace(/\/+$/, "");
+}
+
 /** Sends the message via Resend's REST API (no SDK dependency). */
 export async function sendContactMail(msg: ContactMessage): Promise<void> {
-  const res = await fetch("https://api.resend.com/emails", {
+  const res = await fetch(`${getResendApiUrl()}/emails`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${process.env.RESEND_API_KEY}`,

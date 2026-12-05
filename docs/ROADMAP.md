@@ -7,7 +7,8 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 
 - **Tests ausbauen:** Vitest (`npm test`) und Playwright (`npm run e2e`, inkl.
   Admin-Ablauf mit Fake-Upstash und Kontaktformular mit Fake-Resend) gibt es.
-  Fehlt noch: Komponenten-/Visual-Tests (z. B. Screenshot-Vergleich hell/dunkel).
+  Visueller Screenshot-Vergleich der Startseite gibt es jetzt; fehlt noch:
+  Komponenten-Tests, Screenshots für `/projects`, Legal-Seiten und Mobil-Breite.
 - **CI:** Vorlage liegt in `docs/ci/ci.yml`, muss nur nach
   `.github/workflows/` verschoben werden (Token mit `workflow`-Scope, siehe
   TODO-Jason.md).
@@ -51,3 +52,5 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
   `aria-current`), Social-Icons haben Namen für Screenreader.
 - Kontaktformular im Browser getestet (Versand, Honeypot, Rate-Limit,
   Anbieter-Fehler, Sprache) gegen einen Resend-Ersatz (`e2e/fake-resend.mjs`).
+- Visuelle Regressionstests: Ganzseiten-Screenshot der Startseite hell/dunkel ×
+  DE/EN (`e2e/visual.spec.ts`, neu aufnehmen mit `npm run e2e:update-snapshots`).

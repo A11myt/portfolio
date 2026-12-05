@@ -36,7 +36,12 @@ jobs:
       # Browser smoke tests against the build above (Playwright starts
       # `next start` itself, with a throwaway admin password).
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+      # The visual project (screenshot comparison, e2e/visual.spec.ts) is left
+      # out: its baselines were recorded on the claude-box and fonts on the
+      # GitHub runner render slightly differently. To include it, record
+      # baselines on the runner (`npm run e2e:update-snapshots`) and drop
+      # the --project filter.
+      - run: npm run e2e -- --project chromium --project admin --project contact
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

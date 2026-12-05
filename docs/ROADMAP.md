@@ -14,6 +14,11 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
   `.github/workflows/` verschoben werden (Token mit `workflow`-Scope, siehe
   TODO-Jason.md).
 
+- **Sicherheit, nächste Schritte:** Content-Security-Policy (braucht Nonce
+  oder Hash für das Theme-Inline-Skript und Ausnahmen für Vercel
+  Analytics), Sitzungen widerrufbar machen (Logout entwertet das JWT bisher
+  nicht, es läuft 7 Tage; z. B. Sitzungs-Version in Redis).
+
 ## P2 – Kleine Features
 
 - Projektbeschreibung „Portfolio“ erwähnt nur das Dark-Theme – es gibt jetzt
@@ -58,3 +63,6 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 - Visuelle Tests zusätzlich für Mobil-Breite (390 px), `/projects` und die
   Rechtsseiten; `networkidle` in den E2E-Tests durch `waitForHydration`
   ersetzt (gelegentlicher Timeout im ersten Lauf nach frischem Build).
+- Admin-Login gegen Durchprobieren geschützt (10 Versuche / 15 min pro IP,
+  gemeinsamer Rate-Limiter `src/lib/rateLimit.ts` mit dem Kontaktformular),
+  Hinweis im Login-Formular, Unit- und E2E-Test.

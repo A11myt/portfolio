@@ -6,8 +6,8 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 ## P1 – Bugs / Qualität
 
 - **Tests ausbauen:** Vitest (`npm test`) und Playwright (`npm run e2e`, inkl.
-  Admin-Ablauf mit Fake-Upstash) gibt es. Fehlt noch: Kontaktformular im
-  Browser (braucht einen Resend-Fake).
+  Admin-Ablauf mit Fake-Upstash und Kontaktformular mit Fake-Resend) gibt es.
+  Fehlt noch: Komponenten-/Visual-Tests (z. B. Screenshot-Vergleich hell/dunkel).
 - **CI:** Vorlage liegt in `docs/ci/ci.yml`, muss nur nach
   `.github/workflows/` verschoben werden (Token mit `workflow`-Scope, siehe
   TODO-Jason.md).
@@ -20,7 +20,6 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 ## P3 – Später
 
 - Blog/Notizen-Bereich (z. B. Markdown wie beim Manifest).
-- Kontaktformular statt nur Social-Links.
 - Automatisches Ziehen von GitHub-Metadaten (Stars, letzter Commit) für Projekte.
 
 ## Erledigt (Dezember 2026)
@@ -50,3 +49,5 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
   (Download + geprüftes Wiederherstellen).
 - Sektions-Navigation der Startseite ist per Tastatur bedienbar (echte Links,
   `aria-current`), Social-Icons haben Namen für Screenreader.
+- Kontaktformular im Browser getestet (Versand, Honeypot, Rate-Limit,
+  Anbieter-Fehler, Sprache) gegen einen Resend-Ersatz (`e2e/fake-resend.mjs`).

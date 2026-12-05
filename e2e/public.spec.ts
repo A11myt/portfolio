@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { trackConsoleErrors } from "./helpers";
+import { trackConsoleErrors, waitForHydration } from "./helpers";
 
 test.describe("homepage", () => {
   test("loads all sections without console errors", async ({ page }) => {
@@ -10,7 +10,7 @@ test.describe("homepage", () => {
       await expect(page.locator(`section#${id}`)).toBeAttached();
     }
     await expect(page.locator("html")).toHaveAttribute("lang", "de");
-    await page.waitForLoadState("networkidle");
+    await waitForHydration(page);
     expect(errors).toEqual([]);
   });
 
@@ -93,7 +93,7 @@ test.describe("other public pages", () => {
     const before = await yearHeader.getAttribute("aria-sort");
     await yearHeader.getByRole("button").press("Enter");
     await expect(yearHeader).not.toHaveAttribute("aria-sort", before ?? "");
-    await page.waitForLoadState("networkidle");
+    await waitForHydration(page);
     expect(errors).toEqual([]);
   });
 

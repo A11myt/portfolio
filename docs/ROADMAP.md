@@ -7,8 +7,9 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 
 - **Tests ausbauen:** Vitest (`npm test`) und Playwright (`npm run e2e`, inkl.
   Admin-Ablauf mit Fake-Upstash und Kontaktformular mit Fake-Resend) gibt es.
-  Visueller Screenshot-Vergleich der Startseite gibt es jetzt; fehlt noch:
-  Komponenten-Tests, Screenshots für `/projects`, Legal-Seiten und Mobil-Breite.
+  Visueller Screenshot-Vergleich gibt es für Startseite (auch Mobil),
+  `/projects` und Rechtsseiten; fehlt noch: Komponenten-Tests, Referenzbilder
+  vom CI-Runner (damit `visual` auch in der CI laufen kann).
 - **CI:** Vorlage liegt in `docs/ci/ci.yml`, muss nur nach
   `.github/workflows/` verschoben werden (Token mit `workflow`-Scope, siehe
   TODO-Jason.md).
@@ -54,3 +55,6 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
   Anbieter-Fehler, Sprache) gegen einen Resend-Ersatz (`e2e/fake-resend.mjs`).
 - Visuelle Regressionstests: Ganzseiten-Screenshot der Startseite hell/dunkel ×
   DE/EN (`e2e/visual.spec.ts`, neu aufnehmen mit `npm run e2e:update-snapshots`).
+- Visuelle Tests zusätzlich für Mobil-Breite (390 px), `/projects` und die
+  Rechtsseiten; `networkidle` in den E2E-Tests durch `waitForHydration`
+  ersetzt (gelegentlicher Timeout im ersten Lauf nach frischem Build).

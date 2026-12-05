@@ -1,17 +1,10 @@
-import { Redis } from "@upstash/redis";
+import { getRedis } from "@/src/lib/redis";
 import experienceSeed from "@/data/Experience.json";
 import projectsSeed from "@/data/Projects.json";
 import { Job, GithubProject } from "@/src/types/Types";
 
 const EXPERIENCE_KEY = "content:experience";
 const PROJECTS_KEY = "content:projects";
-
-function getRedis(): Redis | null {
-  const url = process.env.REDIS_REST_URL;
-  const token = process.env.REDIS_REST_TOKEN;
-  if (!url || !token) return null;
-  return new Redis({ url, token });
-}
 
 // Falls back to the bundled data/*.json seed whenever Redis is unset,
 // unreachable, or simply hasn't been written to yet — the site must keep

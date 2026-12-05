@@ -51,6 +51,12 @@ Wegwerf-Admin-Passwort, einen In-Memory-Ersatz für Upstash
 Nach `npm run e2e` zeigt die lokale `.next`-Startseite den Kontaktbereich
 (der Test regeneriert `/` mit Test-Env); `npm run build` setzt das zurück.
 
+Zum Schluss vergleicht `e2e/visual.spec.ts` Ganzseiten-Screenshots der
+Startseite (hell/dunkel × DE/EN) mit den Referenzbildern in
+`e2e/visual.spec.ts-snapshots/`. Nach einer gewollten Layout-Änderung:
+`npm run build && npm run e2e:update-snapshots`, die neuen PNGs ansehen und
+mit committen. Die Referenzbilder gelten nur für Linux-Chromium.
+
 ## CI und Deploy
 
 - **CI:** Eine fertige GitHub-Actions-Vorlage liegt in

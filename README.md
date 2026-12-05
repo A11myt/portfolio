@@ -42,10 +42,14 @@ Datumsformat, Sortierung, Kontakt) und die API-Routen (`/api/admin/*`,
 `/api/contact`, mit gemocktem Redis und `fetch`) ab. Die Playwright-Tests
 (`e2e/`) prüfen im echten Browser Startseite, Sprache/Theme per Tastatur,
 Hash-Navigation, Unterseiten, das Admin-Gate und den Admin-Ablauf (Login,
-Feldfehler, Speichern → öffentliche Seite aktualisiert). Playwright startet
-dafür selbst `next start` auf Port 4310 mit einem Wegwerf-Admin-Passwort und
-einen In-Memory-Ersatz für Upstash (`e2e/fake-upstash.mjs`, Port 4311) –
-kein echtes Redis nötig.
+Feldfehler, Speichern → öffentliche Seite aktualisiert) sowie das
+Kontaktformular (Versand, Honeypot, Rate-Limit, Fehler beim Mail-Anbieter).
+Playwright startet dafür selbst `next start` auf Port 4310 mit einem
+Wegwerf-Admin-Passwort, einen In-Memory-Ersatz für Upstash
+(`e2e/fake-upstash.mjs`, Port 4311) und einen für Resend
+(`e2e/fake-resend.mjs`, Port 4312) – kein echtes Redis, keine echten Mails.
+Nach `npm run e2e` zeigt die lokale `.next`-Startseite den Kontaktbereich
+(der Test regeneriert `/` mit Test-Env); `npm run build` setzt das zurück.
 
 ## CI und Deploy
 

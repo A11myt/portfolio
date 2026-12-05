@@ -8,7 +8,7 @@ import {
   FAKE_RESEND_URL,
   FAKE_UPSTASH_URL,
 } from "./env";
-import { trackConsoleErrors } from "./helpers";
+import { trackConsoleErrors, waitForHydration } from "./helpers";
 
 // Runs in its own Playwright project after `admin` (see playwright.config.ts).
 // The fake Resend inbox is shared, so the tests here run one after another.
@@ -80,7 +80,7 @@ test("shows the form, the mailto link and the nav entry", async ({ page }) => {
   ).toBeVisible();
   // The honeypot must stay invisible to people.
   await expect(section.locator('input[name="website"]')).toBeHidden();
-  await page.waitForLoadState("networkidle");
+  await waitForHydration(page);
   expect(errors).toEqual([]);
 });
 

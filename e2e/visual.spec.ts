@@ -1,7 +1,9 @@
 import { expect, Page, test } from "@playwright/test";
+import { waitForHydration } from "./helpers";
 
 // Visual regression tests: screenshot comparison of the homepage in both
-// themes and both languages. Baselines live in `e2e/visual.spec.ts-snapshots/`
+// themes and both languages (desktop + mobile width), of `/projects` and of
+// the legal pages. Baselines live in `e2e/visual.spec.ts-snapshots/`
 // and are platform-specific (font rendering), so they are only valid for the
 // Linux Chromium this suite was recorded with.
 //
@@ -15,12 +17,15 @@ import { expect, Page, test } from "@playwright/test";
 const themes = ["dark", "light"] as const;
 const languages = ["de", "en"] as const;
 
-async function openHome(page: Page, theme: (typeof themes)[number], lang: (typeof languages)[number]) {
+type Theme = (typeof themes)[number];
+type Lang = (typeof languages)[number];
+
+async function openPage(page: Page, path: string, theme: Theme, lang: Lang) {
   await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-  await page.goto(lang === "de" ? "/" : "/?lang=en");
+  await page.goto(lang === "de" ? path : `${path}?lang=en`);
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
   await expect(page.locator("html")).toHaveAttribute("lang", lang);
-  await page.waitForLoadState("networkidle");
+  await waitForHydration(page);
   await page.evaluate(() => document.fonts.ready);
   // Lazy-loaded project images: make sure they are all decoded before shooting.
   await page.locator("img").evaluateAll((imgs) =>
@@ -34,7 +39,7 @@ async function openHome(page: Page, theme: (typeof themes)[number], lang: (typeo
 }
 
 /**
- * The homepage scrolls inside a fixed, 100vh-high container, so neither
+ * The pages scroll inside a fixed, 100vh-high container, so neither
  * `fullPage` nor element screenshots see below the first screen. Instead the
  * viewport is grown to the content height, which makes the whole page fit.
  */
@@ -50,18 +55,44 @@ async function growViewportToContent(page: Page) {
   );
 }
 
+const screenshotOptions = (page: Page) => ({
+  animations: "disabled" as const,
+  // The copyright year changes every January.
+  mask: [page.locator("footer > p"), page.locator("footer > span")],
+  // A little slack for anti-aliasing differences.
+  maxDiffPixelRatio: 0.01,
+});
+
 for (const theme of themes) {
   for (const lang of languages) {
     test(`homepage ${theme} ${lang}`, async ({ page }) => {
-      await openHome(page, theme, lang);
+      await openPage(page, "/", theme, lang);
       await growViewportToContent(page);
-      await expect(page).toHaveScreenshot(`home-${theme}-${lang}.png`, {
-        animations: "disabled",
-        // The copyright year changes every January.
-        mask: [page.locator("footer > p")],
-        // A little slack for anti-aliasing differences.
-        maxDiffPixelRatio: 0.01,
-      });
+      await expect(page).toHaveScreenshot(`home-${theme}-${lang}.png`, screenshotOptions(page));
     });
   }
+
+  test(`homepage mobile ${theme}`, async ({ page }) => {
+    // iPhone-ish width; the sidebar stacks above the sections here.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openPage(page, "/", theme, "de");
+    await growViewportToContent(page);
+    await expect(page).toHaveScreenshot(`home-mobile-${theme}-de.png`, screenshotOptions(page));
+  });
+
+  test(`/projects ${theme}`, async ({ page }) => {
+    await openPage(page, "/projects", theme, "de");
+    await growViewportToContent(page);
+    await expect(page).toHaveScreenshot(`projects-${theme}-de.png`, screenshotOptions(page));
+  });
+}
+
+// The legal pages still contain placeholders (see TODO-Jason.md); once the
+// real texts are in, re-record these two baselines.
+for (const path of ["/impressum", "/privacy"]) {
+  test(`${path} dark`, async ({ page }) => {
+    await openPage(page, path, "dark", "de");
+    await growViewportToContent(page);
+    await expect(page).toHaveScreenshot(`${path.slice(1)}-dark-de.png`, screenshotOptions(page));
+  });
 }

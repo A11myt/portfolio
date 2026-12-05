@@ -5,6 +5,7 @@ import {
   verifySessionToken,
 } from "@/src/lib/auth";
 import { isValidProjects, normalizeProjects } from "@/src/lib/validation";
+import { collectErrors, validateProject } from "@/src/lib/contentRules";
 
 export default async function handler(
   req: NextApiRequest,
@@ -25,8 +26,15 @@ export default async function handler(
     if (!isValidProjects(req.body)) {
       return res.status(400).json({ error: "Invalid payload" });
     }
+    const normalized = normalizeProjects(req.body);
+    const fieldErrors = collectErrors(normalized, validateProject);
+    if (fieldErrors.length > 0) {
+      return res
+        .status(400)
+        .json({ error: "Some fields are invalid", fieldErrors });
+    }
     try {
-      await saveProjects(normalizeProjects(req.body));
+      await saveProjects(normalized);
     } catch (err) {
       console.error("Failed to save projects", err);
       return res.status(500).json({ error: "Failed to save" });

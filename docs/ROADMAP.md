@@ -5,18 +5,15 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 
 ## P1 – Bugs / Qualität
 
-- **Tests ausbauen:** Vitest-Unit-Tests für Auth, Validierung, Datumsformat und
-  Sortierung sowie die API-Routen gibt es (`npm test`). Fehlt noch:
-  Playwright-Smoke-Test (Startseite lädt, Sprache/Theme umschalten,
-  Hash-Navigation, Login-Redirect von `/admin`).
+- **Tests ausbauen:** Vitest (`npm test`) und Playwright (`npm run e2e`, inkl.
+  Admin-Ablauf mit Fake-Upstash) gibt es. Fehlt noch: Kontaktformular im
+  Browser (braucht einen Resend-Fake).
 - **CI:** Vorlage liegt in `docs/ci/ci.yml`, muss nur nach
   `.github/workflows/` verschoben werden (Token mit `workflow`-Scope, siehe
   TODO-Jason.md).
 
 ## P2 – Kleine Features
 
-- Admin: Validierung beim Speichern (Pflichtfelder, `Year` im Format `MM-YYYY`).
-- Admin: Vorschau-Link „Auf der Seite ansehen“ nach dem Speichern.
 - Projektbeschreibung „Portfolio“ erwähnt nur das Dark-Theme – es gibt jetzt
   auch ein Light-Theme (Inhalt, daher Jasons Entscheidung).
 
@@ -40,3 +37,16 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 - `/projects`: Jahr-Spalte per Tastatur sortierbar (`<button>` + `aria-sort`),
   Links in Akzentfarbe; Sprachumschalter ist überall ein echter Button.
 - CI-Vorlage `docs/ci/ci.yml`.
+- Admin: Feldvalidierung (Pflichtfelder, `Year` = `MM-YYYY`, Links/Pfade) direkt
+  am Feld, dieselben Regeln serverseitig (`src/lib/contentRules.ts`).
+- Playwright-Tests (`npm run e2e`) inkl. Admin-Ablauf gegen einen
+  In-Memory-Upstash-Ersatz, auch in der CI-Vorlage.
+- Admin: „Ungespeichert“-Anzeige, Rückfrage vor dem Verlassen, verständliche
+  Fehlermeldungen (auch bei abgelaufener Sitzung), „View on site“-Link nach
+  dem Speichern.
+- Admin: Einträge per ↑/↓ sortieren, Löschen mit „Undo“, einklappbare Karten
+  mit Kurzfassung.
+- Admin-Dashboard: Speicher-Status (Redis/Seed) und JSON-Backup
+  (Download + geprüftes Wiederherstellen).
+- Sektions-Navigation der Startseite ist per Tastatur bedienbar (echte Links,
+  `aria-current`), Social-Icons haben Namen für Screenreader.

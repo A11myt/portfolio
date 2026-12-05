@@ -1,0 +1,361 @@
+import { APIRequestContext, expect, Page, test } from "@playwright/test";
+import experienceSeed from "../data/Experience.json";
+import projectsSeed from "../data/Projects.json";
+import { E2E_ADMIN_PASSWORD, FAKE_UPSTASH_URL } from "./env";
+import { trackConsoleErrors } from "./helpers";
+
+// These tests write to the (fake) content store and revalidate the public
+// pages, so they run one after another and put the seed back at the end.
+// The store is shared by the whole run: don't use --repeat-each with several
+// workers on this file.
+test.describe.configure({ mode: "serial" });
+
+async function fakeStore(request: APIRequestContext) {
+  const res = await request.get(`${FAKE_UPSTASH_URL}/__dump`);
+  return (await res.json()) as Record<string, string>;
+}
+
+async function login(page: Page) {
+  await page.goto("/admin/login");
+  await page.locator('input[type="password"]').fill(E2E_ADMIN_PASSWORD);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/admin$/);
+}
+
+test.beforeAll(async ({ request }) => {
+  await request.post(`${FAKE_UPSTASH_URL}/__reset`);
+});
+
+test.afterAll(async ({ browser, request }) => {
+  // Store the seed again so the revalidated pages in .next match the build.
+  const page = await browser.newPage();
+  await login(page);
+  for (const [path, body] of [
+    ["/api/admin/projects", projectsSeed],
+    ["/api/admin/experience", experienceSeed],
+  ] as const) {
+    const res = await page.request.put(path, { data: body });
+    expect(res.status(), `restore ${path}`).toBe(200);
+  }
+  await page.close();
+  await request.post(`${FAKE_UPSTASH_URL}/__reset`);
+});
+
+test("login, navigate and log out", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  await login(page);
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  await expect(page.locator("#project-0-Name")).toHaveValue(projectsSeed[0].Name);
+
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page).toHaveURL(/\/admin\/login$/);
+  await page.goto("/admin/projects");
+  await expect(page).toHaveURL(/\/admin\/login$/);
+  expect(errors).toEqual([]);
+});
+
+test("invalid fields are shown at the field and nothing is saved", async ({
+  page,
+  request,
+}) => {
+  await login(page);
+  await page.goto("/admin/projects");
+  const before = await fakeStore(request);
+  const name = page.locator("#project-0-Name");
+  const year = page.locator("#project-0-Year");
+  await expect(name).toHaveValue(projectsSeed[0].Name);
+
+  // Errors appear after leaving a field ...
+  await year.fill("2026-03");
+  await year.blur();
+  await expect(year).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("Use the format MM-YYYY, e.g. 03-2026.")).toBeVisible();
+
+  // ... and for every field once a save is attempted.
+  await name.fill("");
+  await page.getByRole("button", { name: "Save All" }).click();
+  await expect(page.getByRole("status")).toHaveText("Fix 2 fields before saving.");
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(year).toBeFocused();
+  // The error text is linked to the input for screen readers.
+  await expect(name).toHaveAccessibleDescription("Name is required.");
+
+  expect(await fakeStore(request)).toEqual(before);
+});
+
+test("saving projects updates the store and the public pages", async ({
+  page,
+  request,
+}) => {
+  await login(page);
+  await page.goto("/admin/projects");
+  await page.locator("#project-0-Name").fill("  E2E Portfolio  ");
+  await page.getByRole("button", { name: "Save All" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved.");
+
+  await expect(page.getByText("Unsaved changes")).toBeHidden();
+  await expect(page.locator("#project-0-Name")).toHaveValue("E2E Portfolio");
+  const view = page.getByRole("link", { name: "View on site ↗" });
+  await expect(view).toHaveAttribute("href", "/projects");
+
+  // Editing again makes the "Saved." state stale.
+  await page.locator("#project-0-MadeAt").fill("x");
+  await expect(page.getByText("Unsaved changes")).toBeVisible();
+  await expect(view).toBeHidden();
+  await expect(page.getByRole("status")).toHaveText("");
+  await page.locator("#project-0-MadeAt").fill(projectsSeed[0].MadeAt);
+  await expect(page.getByText("Unsaved changes")).toBeHidden();
+
+  const stored = JSON.parse((await fakeStore(request))["content:projects"]);
+  expect(stored).toHaveLength(projectsSeed.length);
+  expect(stored[0].Name).toBe("E2E Portfolio"); // trimmed by the API
+
+  // On-demand revalidation: no redeploy, no waiting for the 1 h fallback.
+  await page.goto("/projects");
+  await expect(page.getByRole("cell", { name: "E2E Portfolio" })).toBeVisible();
+  await page.goto("/");
+  await expect(page.locator("#projects").getByText("E2E Portfolio")).toBeVisible();
+});
+
+test("a new experience entry survives a reload", async ({ page }) => {
+  await login(page);
+  await page.goto("/admin/experience");
+  const count = experienceSeed.length;
+  await expect(page.locator(`#job-${count - 1}-Company`)).toBeVisible();
+
+  await page.getByRole("button", { name: "+ Add entry" }).click();
+  await page.locator(`#job-${count}-Company`).fill("E2E GmbH");
+  await page.locator(`#job-${count}-Belonging`).fill("2026 - Present");
+  await page.locator(`#job-${count}-Description-de`).fill("Deutscher Text");
+  await page.locator(`#job-${count}-Description-en`).fill("English text");
+  await page.getByRole("button", { name: "Save All" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved.");
+
+  await page.reload();
+  await expect(page.locator(`#job-${count}-Company`)).toHaveValue("E2E GmbH");
+  await page.goto("/");
+  await expect(page.locator("#experience").getByText("E2E GmbH")).toBeVisible();
+});
+
+test.describe("unsaved changes", () => {
+  test("nav links and logout ask before discarding edits", async ({ page }) => {
+    await login(page);
+    await page.goto("/admin/projects");
+    await expect(page.getByText("Unsaved changes")).toBeHidden();
+    await page.locator("#project-1-Name").fill("Pending edit");
+    await expect(page.getByText("Unsaved changes")).toBeVisible();
+
+    const prompts: string[] = [];
+    page.once("dialog", (d) => {
+      prompts.push(d.message());
+      void d.dismiss();
+    });
+    await page.getByRole("link", { name: "Dashboard" }).click();
+    await expect(page).toHaveURL(/\/admin\/projects$/);
+    await expect(page.locator("#project-1-Name")).toHaveValue("Pending edit");
+    expect(prompts).toEqual([
+      "You have unsaved changes. Leave this page and discard them?",
+    ]);
+
+    page.once("dialog", (d) => void d.dismiss());
+    await page.getByRole("button", { name: "Log out" }).click();
+    await expect(page).toHaveURL(/\/admin\/projects$/);
+
+    page.once("dialog", (d) => void d.accept());
+    await page.getByRole("link", { name: "Dashboard" }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+  });
+
+  test("closing the tab with edits triggers the browser prompt", async ({ page }) => {
+    await login(page);
+    await page.goto("/admin/experience");
+    await page.locator("#job-0-Company").fill("Pending");
+    const dialog = page.waitForEvent("dialog");
+    await page.close({ runBeforeUnload: true });
+    const d = await dialog;
+    expect(d.type()).toBe("beforeunload");
+    await d.accept();
+  });
+
+  test("an expired session keeps the edits and says what to do", async ({
+    page,
+    context,
+    request,
+  }) => {
+    await login(page);
+    await page.goto("/admin/experience");
+    await page.locator("#job-0-Company").fill("Keep me");
+    await context.clearCookies();
+    await page.getByRole("button", { name: "Save All" }).click();
+    await expect(page.getByRole("status")).toContainText("Session expired");
+    await expect(page.locator("#job-0-Company")).toHaveValue("Keep me");
+    await expect(page.getByText("Unsaved changes")).toBeVisible();
+    const stored = (await fakeStore(request))["content:experience"];
+    expect(stored ?? "").not.toContain("Keep me");
+  });
+
+  test("a failed load shows an error instead of an empty editor", async ({ page }) => {
+    await login(page);
+    await page.route("**/api/admin/projects", (route) =>
+      route.fulfill({ status: 500, body: "boom" }),
+    );
+    await page.goto("/admin/projects");
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Could not load projects" }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save All" })).toHaveCount(0);
+  });
+});
+
+test.describe("ordering, delete and collapse", () => {
+  test("moving an entry changes the order on the public page", async ({
+    page,
+    request,
+  }) => {
+    await login(page);
+    await page.goto("/admin/experience");
+    const [first, second] = experienceSeed;
+    await expect(page.getByRole("button", { name: `Move ${first.Company} up` })).toBeDisabled();
+
+    await page.getByRole("button", { name: `Move ${second.Company} up` }).click();
+    await expect(page.locator("#job-0-Company")).toHaveValue(second.Company);
+    await expect(page.locator("#job-1-Company")).toHaveValue(first.Company);
+    // Now first, its "up" is disabled: focus moves to its "down" button
+    // instead of getting lost.
+    await expect(page.getByRole("button", { name: `Move ${second.Company} up` })).toBeDisabled();
+    await expect(page.getByRole("button", { name: `Move ${second.Company} down` })).toBeFocused();
+    // In the middle, focus simply stays on the pressed button.
+    await page.getByRole("button", { name: `Move ${first.Company} down` }).click();
+    await page.getByRole("button", { name: `Move ${first.Company} up` }).click();
+    await expect(page.getByRole("button", { name: `Move ${first.Company} up` })).toBeFocused();
+    await expect(page.locator("#job-1-Company")).toHaveValue(first.Company);
+
+    await page.getByRole("button", { name: "Save All" }).click();
+    await expect(page.getByRole("status")).toHaveText("Saved.");
+    const stored = JSON.parse((await fakeStore(request))["content:experience"]);
+    expect(stored.slice(0, 2).map((j: { Company: string }) => j.Company)).toEqual([
+      second.Company,
+      first.Company,
+    ]);
+
+    await page.goto("/#experience");
+    const companies = page.locator("#experience").getByText(
+      new RegExp(`^(${first.Company}|${second.Company})$`),
+    );
+    await expect(companies.first()).toHaveText(second.Company);
+  });
+
+  test("a deleted entry can be restored with Undo", async ({ page }) => {
+    await login(page);
+    await page.goto("/admin/projects");
+    const victim = projectsSeed[2].Name;
+    await page.getByRole("button", { name: `Delete ${victim.trim()}` }).click();
+    await expect(page.getByText(`Deleted ${victim.trim()}.`)).toBeVisible();
+    await expect(page.getByText("Unsaved changes")).toBeVisible();
+    await expect(page.locator(`#project-${projectsSeed.length - 1}-Name`)).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.locator("#project-2-Name")).toHaveValue(victim.trim());
+    await expect(page.getByText("Unsaved changes")).toBeHidden();
+    await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
+  });
+
+  test("collapsed cards show a summary and reopen on errors", async ({ page }) => {
+    await login(page);
+    await page.goto("/admin/projects");
+    await page.locator("#project-1-Year").fill("bad");
+
+    await page.getByRole("button", { name: "Collapse all" }).click();
+    await expect(page.locator("#project-0-Name")).toHaveCount(0);
+    const firstCard = page.getByRole("button", { expanded: false }).first();
+    await expect(firstCard).toContainText(projectsSeed[0].Name);
+    await expect(firstCard).toContainText(projectsSeed[0].Year);
+
+    await page.getByRole("button", { name: "Save All" }).click();
+    await expect(page.locator("#project-1-Year")).toBeFocused();
+    await expect(page.getByText("1 error", { exact: true })).toBeVisible();
+    await expect(page.locator("#project-0-Name")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Expand all" }).click();
+    await expect(page.locator("#project-0-Name")).toBeVisible();
+  });
+});
+
+test.describe("dashboard: status and backup", () => {
+  test("status shows whether content comes from Redis or the seed", async ({
+    page,
+    request,
+  }) => {
+    await request.post(`${FAKE_UPSTASH_URL}/__reset`);
+    await login(page);
+    const status = page.getByRole("region", { name: "Status" });
+    await expect(status).toContainText("Redis connected");
+    await expect(status).toContainText(
+      `Projects: ${projectsSeed.length} entries, from the seed file data/Projects.json`,
+    );
+
+    await page.goto("/admin/projects");
+    await page.getByRole("button", { name: "Save All" }).click();
+    await expect(page.getByRole("status")).toHaveText("Saved.");
+    await page.getByRole("link", { name: "Dashboard" }).click();
+    await expect(status).toContainText(`Projects: ${projectsSeed.length} entries, from Redis`);
+    await expect(status).toContainText("Experience: " + experienceSeed.length + " entries, from the seed file");
+  });
+
+  test("download a backup, then restore an edited copy", async ({ page, request }) => {
+    await login(page);
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Download backup" }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/^portfolio-content-\d{4}-\d{2}-\d{2}\.json$/);
+    const backup = JSON.parse(
+      (await (await download.createReadStream()).toArray()).join(""),
+    );
+    expect(backup.version).toBe(1);
+    expect(backup.experience).toHaveLength(experienceSeed.length);
+    expect(backup.projects).toHaveLength(projectsSeed.length);
+
+    backup.projects[0].Name = "Restored Portfolio";
+    backup.experience = backup.experience.slice(0, 2);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "edited.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(backup)),
+    });
+    await expect(page.getByText(/with 2 experience entries and \d+ projects/)).toBeVisible();
+    await page.getByRole("button", { name: "Restore this backup" }).click();
+    await expect(page.getByRole("status")).toHaveText(
+      "Backup restored. The public pages are updated.",
+    );
+
+    const store = await fakeStore(request);
+    expect(JSON.parse(store["content:experience"])).toHaveLength(2);
+    await expect(page.getByRole("region", { name: "Status" })).toContainText(
+      "Experience: 2 entries, from Redis",
+    );
+    await page.goto("/projects");
+    await expect(page.getByRole("cell", { name: "Restored Portfolio" })).toBeVisible();
+  });
+
+  test("a broken backup file is refused before anything is written", async ({
+    page,
+    request,
+  }) => {
+    await login(page);
+    const before = await fakeStore(request);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "broken.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({ version: 1, experience: [], projects: [{ ...projectsSeed[0], Year: "2026" }] }),
+      ),
+    });
+    await expect(page.getByRole("status")).toHaveText(
+      "Cannot restore broken.json: Projects, entry 1, Year: Use the format MM-YYYY, e.g. 03-2026.",
+    );
+    await expect(page.getByRole("button", { name: "Restore this backup" })).toHaveCount(0);
+    expect(await fakeStore(request)).toEqual(before);
+  });
+});

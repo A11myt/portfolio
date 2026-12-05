@@ -9,7 +9,9 @@ Next.js 16 (Pages Router) · React 19 · TypeScript · Tailwind CSS v4 · Upstas
 - Single-Page-Startseite (Über mich / Erfahrung / Projekte) mit Hash-Navigation
 - Zweisprachig (DE/EN), Hell-/Dunkel-Theme ohne Flackern beim Laden
 - Projektübersicht unter `/projects`, Manifest-Seite unter `/manifest`
-- Kleines Admin-CMS unter `/admin` zum Pflegen von Erfahrung und Projekten (Redis, Passwort-Login)
+- Kleines Admin-CMS unter `/admin` zum Pflegen von Erfahrung und Projekten (Redis, Passwort-Login):
+  Feldprüfung direkt am Feld, Warnung bei ungespeicherten Änderungen, Sortieren, Löschen mit Undo,
+  Status-Anzeige (Redis/Seed) und JSON-Backup zum Herunterladen und Wiederherstellen
 - SEO: Meta-/OG-Tags, JSON-LD, `sitemap.xml`, `robots.txt`
 
 ## Lokal starten
@@ -32,17 +34,23 @@ npm run lint
 npm test          # Vitest-Unit-Tests
 npx tsc --noEmit
 npm run build
+npm run e2e       # Playwright-Browsertests gegen den Build
 ```
 
 Die Vitest-Tests (`tests/`) decken Hilfsfunktionen (Auth, Validierung,
 Datumsformat, Sortierung, Kontakt) und die API-Routen (`/api/admin/*`,
-`/api/contact`, mit gemocktem Redis und `fetch`) ab; Komponenten- und
-E2E-Tests fehlen noch.
+`/api/contact`, mit gemocktem Redis und `fetch`) ab. Die Playwright-Tests
+(`e2e/`) prüfen im echten Browser Startseite, Sprache/Theme per Tastatur,
+Hash-Navigation, Unterseiten, das Admin-Gate und den Admin-Ablauf (Login,
+Feldfehler, Speichern → öffentliche Seite aktualisiert). Playwright startet
+dafür selbst `next start` auf Port 4310 mit einem Wegwerf-Admin-Passwort und
+einen In-Memory-Ersatz für Upstash (`e2e/fake-upstash.mjs`, Port 4311) –
+kein echtes Redis nötig.
 
 ## CI und Deploy
 
 - **CI:** Eine fertige GitHub-Actions-Vorlage liegt in
-  [`docs/ci/ci.yml`](./docs/ci/ci.yml) (lint, test, tsc, build auf Node 24).
+  [`docs/ci/ci.yml`](./docs/ci/ci.yml) (lint, test, tsc, build, Playwright auf Node 24).
   Aktivieren mit `git mv docs/ci/ci.yml .github/workflows/ci.yml` – der Push
   braucht ein Token mit `workflow`-Scope.
 - **Vercel-Deploy prüfen:** Jeder Push erzeugt ein Vercel-Deployment; der

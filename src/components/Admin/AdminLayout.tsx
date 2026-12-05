@@ -9,16 +9,23 @@ const NAV_ITEMS = [
   { href: "/admin/projects", label: "Projects" },
 ];
 
+const LEAVE_PROMPT = "You have unsaved changes. Leave this page and discard them?";
+
 export default function AdminLayout({
   title,
   children,
+  dirty = false,
 }: {
   title: string;
   children: ReactNode;
+  /** Unsaved edits on the page: nav links and logout ask before leaving. */
+  dirty?: boolean;
 }) {
   const router = useRouter();
+  const confirmLeave = () => !dirty || window.confirm(LEAVE_PROMPT);
 
   const handleLogout = async () => {
+    if (!confirmLeave()) return;
     await fetch("/api/admin/logout", { method: "POST" });
     router.push("/admin/login");
   };
@@ -37,6 +44,10 @@ export default function AdminLayout({
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
+                onClick={(e) => {
+                  if (!confirmLeave()) e.preventDefault();
+                }}
                 className={`rounded px-2 py-2 text-sm transition-colors duration-200 ${
                   active
                     ? "bg-[var(--color-accent)] text-[var(--color-accent-contrast)]"
@@ -50,7 +61,7 @@ export default function AdminLayout({
         </div>
         <button
           onClick={handleLogout}
-          className="cursor-pointer rounded px-2 py-2 text-left text-sm text-[var(--color-text-tertiary)] hover:text-[var(--color-accent)]"
+          className="cursor-pointer rounded px-2 py-2 text-left text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-accent)]"
         >
           Log out
         </button>

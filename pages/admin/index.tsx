@@ -1,25 +1,234 @@
+import { ChangeEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import AdminLayout from "@/src/components/Admin/AdminLayout";
+import { saveErrorMessage } from "@/src/components/Admin/saveErrorMessage";
+import { ContentBackup, parseBackup } from "@/src/lib/backup";
+import type { ContentStatus } from "@/src/lib/content";
+
+const card =
+  "flex flex-col gap-3 rounded border border-[var(--color-border)] bg-[var(--color-surface)]/50 p-4";
+const button =
+  "cursor-pointer rounded border border-[var(--color-border)] px-3 py-2 text-sm hover:border-[var(--color-accent)]/50 disabled:cursor-not-allowed disabled:opacity-50";
+
+const REDIS_TEXT: Record<ContentStatus["redis"], string> = {
+  connected: "Redis connected",
+  "not-configured":
+    "Redis not configured (REDIS_REST_URL / REDIS_REST_TOKEN) - saving is not possible",
+  unreachable: "Redis unreachable - the site shows the seed files, saving will fail",
+};
+
+function SourceLine({
+  label,
+  info,
+  seedFile,
+}: {
+  label: string;
+  info: ContentStatus["experience"];
+  seedFile: string;
+}) {
+  return (
+    <li>
+      <span className="font-semibold">{label}:</span> {info.count}{" "}
+      {info.count === 1 ? "entry" : "entries"},{" "}
+      {info.source === "redis" ? (
+        "from Redis"
+      ) : (
+        <>
+          from the seed file <code>{seedFile}</code> (not saved in the admin
+          yet)
+        </>
+      )}
+    </li>
+  );
+}
 
 export default function AdminDashboard() {
+  const [status, setStatus] = useState<ContentStatus | null>(null);
+  const [statusError, setStatusError] = useState(false);
+  const [pending, setPending] = useState<ContentBackup | null>(null);
+  const [restoreMessage, setRestoreMessage] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState(false);
+
+  const loadStatus = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/status");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setStatus((await res.json()) as ContentStatus);
+      setStatusError(false);
+    } catch {
+      setStatusError(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadStatus();
+  }, [loadStatus]);
+
+  const handleFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // allow picking the same file again
+    setPending(null);
+    if (!file) return;
+    const result = parseBackup(await file.text());
+    if (!result.ok) {
+      setRestoreMessage(`Cannot restore ${file.name}: ${result.error}`);
+      return;
+    }
+    setRestoreMessage(null);
+    setPending(result.backup);
+  };
+
+  const restore = async () => {
+    if (!pending) return;
+    setRestoring(true);
+    setRestoreMessage(null);
+    const steps = [
+      ["Experience", "/api/admin/experience", pending.experience],
+      ["Projects", "/api/admin/projects", pending.projects],
+    ] as const;
+    const done: string[] = [];
+    try {
+      for (const [label, endpoint, body] of steps) {
+        const res = await fetch(endpoint, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        if (!res.ok) {
+          const why = await saveErrorMessage(res);
+          setRestoreMessage(
+            `${label} could not be restored (${why})` +
+              (done.length ? ` - ${done.join(", ")} already restored.` : "."),
+          );
+          return;
+        }
+        done.push(label);
+      }
+      setPending(null);
+      setRestoreMessage("Backup restored. The public pages are updated.");
+    } catch {
+      setRestoreMessage(
+        "Network error during restore" +
+          (done.length ? ` - ${done.join(", ")} already restored.` : "."),
+      );
+    } finally {
+      setRestoring(false);
+      void loadStatus();
+    }
+  };
+
   return (
     <AdminLayout title="Dashboard">
       <div className="mx-auto flex max-w-2xl flex-col gap-6">
         <h1 className="text-3xl font-bold">Dashboard</h1>
         <div className="flex flex-col gap-3">
-          <Link
-            href="/admin/experience"
-            className="rounded border border-[var(--color-border)] bg-[var(--color-surface)]/50 p-4 hover:border-[var(--color-accent)]/50"
-          >
+          <Link href="/admin/experience" className={`${card} hover:border-[var(--color-accent)]/50`}>
             Manage Experience
           </Link>
-          <Link
-            href="/admin/projects"
-            className="rounded border border-[var(--color-border)] bg-[var(--color-surface)]/50 p-4 hover:border-[var(--color-accent)]/50"
-          >
+          <Link href="/admin/projects" className={`${card} hover:border-[var(--color-accent)]/50`}>
             Manage Projects
           </Link>
         </div>
+
+        <section aria-labelledby="status-heading" className={card}>
+          <h2 id="status-heading" className="text-lg font-bold">
+            Status
+          </h2>
+          {statusError && <p role="alert">Could not load the status.</p>}
+          {!status && !statusError && <p>Loading...</p>}
+          {status && (
+            <>
+              <p className="flex items-start gap-2">
+                <span
+                  aria-hidden="true"
+                  className={`mt-2 inline-block h-2 w-2 shrink-0 rounded-full ${
+                    status.redis === "connected"
+                      ? "bg-[var(--color-accent)]"
+                      : "bg-[var(--color-danger)]"
+                  }`}
+                />
+                {REDIS_TEXT[status.redis]}
+              </p>
+              <ul className="flex flex-col gap-1 text-sm text-[var(--color-text-secondary)]">
+                <SourceLine
+                  label="Experience"
+                  info={status.experience}
+                  seedFile="data/Experience.json"
+                />
+                <SourceLine
+                  label="Projects"
+                  info={status.projects}
+                  seedFile="data/Projects.json"
+                />
+              </ul>
+            </>
+          )}
+        </section>
+
+        <section aria-labelledby="backup-heading" className={card}>
+          <h2 id="backup-heading" className="text-lg font-bold">
+            Backup
+          </h2>
+          <p className="text-sm text-[var(--color-text-secondary)]">
+            Download all Experience and Projects content as one JSON file, or
+            restore such a file. A restore replaces both lists completely and
+            goes through the same checks as &quot;Save All&quot;.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <a href="/api/admin/backup" download className={button}>
+              Download backup
+            </a>
+            <label
+              className={`${button} focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-accent)]`}
+            >
+              Restore from file...
+              <input
+                type="file"
+                accept="application/json,.json"
+                onChange={handleFile}
+                className="sr-only"
+              />
+            </label>
+          </div>
+          {pending && (
+            <div className="flex flex-col gap-2 rounded border border-[var(--color-accent)]/50 p-3 text-sm">
+              <p>
+                Backup
+                {pending.exportedAt
+                  ? ` from ${new Date(pending.exportedAt).toLocaleString()}`
+                  : ""}{" "}
+                with {pending.experience.length} experience entries and{" "}
+                {pending.projects.length} projects. Restoring replaces the
+                current content
+                {status
+                  ? ` (${status.experience.count} experience entries, ${status.projects.count} projects)`
+                  : ""}
+                .
+              </p>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={restore}
+                  disabled={restoring}
+                  className="cursor-pointer rounded bg-[var(--color-accent)] px-4 py-2 font-semibold text-[var(--color-accent-contrast)] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {restoring ? "Restoring..." : "Restore this backup"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPending(null)}
+                  disabled={restoring}
+                  className={button}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+          <p role="status" className="text-sm text-[var(--color-text-secondary)]">
+            {restoreMessage}
+          </p>
+        </section>
       </div>
     </AdminLayout>
   );

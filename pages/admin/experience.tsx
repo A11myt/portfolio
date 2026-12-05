@@ -1,44 +1,50 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import AdminLayout from "@/src/components/Admin/AdminLayout";
 import TagPickerField from "@/src/components/Admin/TagPickerField";
+import Field from "@/src/components/Admin/Field";
+import SaveBar from "@/src/components/Admin/SaveBar";
+import EntryCard, {
+  CollapseControls,
+  useCollapsed,
+} from "@/src/components/Admin/EntryCard";
+import { useAdminCollection } from "@/src/components/Admin/useAdminCollection";
+import { validateJob } from "@/src/lib/contentRules";
+import { normalizeJobs } from "@/src/lib/validation";
 import { Job } from "@/src/types/Types";
 
+const blankJob = (): Job => ({
+  Company: "",
+  Belonging: "",
+  Description: { de: "", en: "" },
+  Stack: [],
+  EmployeeReferences: "",
+});
+
 export default function AdminExperience() {
-  const [jobs, setJobs] = useState<Job[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch("/api/admin/experience")
-      .then((res) => res.json())
-      .then((data: Job[]) => setJobs(data))
-      .finally(() => setLoading(false));
-  }, []);
-
-  const updateJob = (index: number, patch: Partial<Job>) => {
-    setJobs((prev) =>
-      prev.map((job, i) => (i === index ? { ...job, ...patch } : job)),
-    );
-  };
-
-  const updateDescription = (
-    index: number,
-    lang: "de" | "en",
-    value: string,
-  ) => {
-    setJobs((prev) =>
-      prev.map((job, i) =>
-        i === index
-          ? { ...job, Description: { ...job.Description, [lang]: value } }
-          : job,
-      ),
-    );
-  };
-
-  const updateStack = (index: number, tags: string[]) => {
-    updateJob(index, { Stack: tags });
-  };
+  const {
+    items: jobs,
+    ids,
+    loadState,
+    dirty,
+    saving,
+    message,
+    savedOk,
+    update,
+    add,
+    remove,
+    move,
+    undoRemove,
+    lastRemoved,
+    save,
+    errorFor,
+    visibleErrorCount,
+    touch,
+  } = useAdminCollection<Job>({
+    endpoint: "/api/admin/experience",
+    validate: validateJob,
+    normalize: normalizeJobs,
+  });
+  const cards = useCollapsed();
 
   const stackOptions = useMemo(
     () =>
@@ -48,147 +54,122 @@ export default function AdminExperience() {
     [jobs],
   );
 
-  const addJob = () => {
-    setJobs((prev) => [
-      ...prev,
-      {
-        Company: "",
-        Belonging: "",
-        Description: { de: "", en: "" },
-        Stack: [],
-        EmployeeReferences: "",
-      },
-    ]);
-  };
-
-  const removeJob = (index: number) => {
-    setJobs((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const handleSave = async () => {
-    setSaving(true);
-    setMessage(null);
-    const res = await fetch("/api/admin/experience", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(jobs),
-    });
-    setSaving(false);
-    setMessage(res.ok ? "Saved." : "Failed to save.");
-  };
-
-  if (loading) {
+  if (loadState !== "ready") {
     return (
       <AdminLayout title="Experience">
-        <p>Loading...</p>
+        {loadState === "loading" ? (
+          <p>Loading...</p>
+        ) : (
+          <p role="alert">
+            Could not load experience. Reload the page or log in again.
+          </p>
+        )}
       </AdminLayout>
     );
   }
 
   return (
-    <AdminLayout title="Experience">
+    <AdminLayout title="Experience" dirty={dirty}>
       <div className="mx-auto flex max-w-3xl flex-col gap-6">
-        <h1 className="text-3xl font-bold">Experience</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold">Experience</h1>
+          <CollapseControls
+            onCollapseAll={() => cards.collapseAll(ids)}
+            onExpandAll={cards.expandAll}
+          />
+        </div>
 
         <div className="flex flex-col gap-6">
           {jobs.map((job, index) => (
-            <div
-              key={index}
-              className="flex flex-col gap-3 rounded border border-[var(--color-border)] bg-[var(--color-surface)]/50 p-4"
+            <EntryCard
+              key={ids[index]}
+              bodyId={`job-${ids[index]}-fields`}
+              index={index}
+              total={jobs.length}
+              title={job.Company}
+              subtitle={job.Belonging}
+              errorCount={visibleErrorCount(index)}
+              open={cards.isOpen(ids[index])}
+              onToggle={() => cards.toggle(ids[index])}
+              onMove={(delta) => move(index, delta)}
+              onDelete={() => remove(index)}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-[var(--color-text-tertiary)]">
-                  Entry {index + 1}
-                </span>
-                <button
-                  onClick={() => removeJob(index)}
-                  className="text-sm text-red-400 hover:underline cursor-pointer"
-                >
-                  Delete
-                </button>
-              </div>
-              <label className="flex flex-col gap-1 text-sm">
-                Company
-                <input
-                  value={job.Company}
-                  onChange={(e) =>
-                    updateJob(index, { Company: e.target.value })
-                  }
-                  className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1"
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                Belonging (e.g. &quot;2023 - Present&quot;)
-                <input
-                  value={job.Belonging}
-                  onChange={(e) =>
-                    updateJob(index, { Belonging: e.target.value })
-                  }
-                  className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1"
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                Description (DE)
-                <textarea
-                  value={job.Description.de}
-                  onChange={(e) =>
-                    updateDescription(index, "de", e.target.value)
-                  }
-                  rows={3}
-                  className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1"
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                Description (EN)
-                <textarea
-                  value={job.Description.en}
-                  onChange={(e) =>
-                    updateDescription(index, "en", e.target.value)
-                  }
-                  rows={3}
-                  className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1"
-                />
-              </label>
+              <Field
+                id={`job-${index}-Company`}
+                label="Company"
+                required
+                value={job.Company}
+                onChange={(Company) => update(index, { Company })}
+                onBlur={() => touch(index, "Company")}
+                error={errorFor(index, "Company")}
+              />
+              <Field
+                id={`job-${index}-Belonging`}
+                label={<>Belonging (e.g. &quot;2023 - Present&quot;)</>}
+                required
+                value={job.Belonging}
+                onChange={(Belonging) => update(index, { Belonging })}
+                onBlur={() => touch(index, "Belonging")}
+                error={errorFor(index, "Belonging")}
+              />
+              <Field
+                id={`job-${index}-Description-de`}
+                label="Description (DE)"
+                multiline
+                required
+                value={job.Description.de}
+                onChange={(de) =>
+                  update(index, { Description: { ...job.Description, de } })
+                }
+                onBlur={() => touch(index, "Description.de")}
+                error={errorFor(index, "Description.de")}
+              />
+              <Field
+                id={`job-${index}-Description-en`}
+                label="Description (EN)"
+                multiline
+                required
+                value={job.Description.en}
+                onChange={(en) =>
+                  update(index, { Description: { ...job.Description, en } })
+                }
+                onBlur={() => touch(index, "Description.en")}
+                error={errorFor(index, "Description.en")}
+              />
               <TagPickerField
                 label="Stack"
                 value={job.Stack}
                 options={stackOptions}
-                onChange={(tags) => updateStack(index, tags)}
+                onChange={(Stack) => update(index, { Stack })}
               />
-              <label className="flex flex-col gap-1 text-sm">
-                Employee reference PDF path (optional)
-                <input
-                  value={job.EmployeeReferences ?? ""}
-                  onChange={(e) =>
-                    updateJob(index, { EmployeeReferences: e.target.value })
-                  }
-                  className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1"
-                />
-              </label>
-            </div>
+              <Field
+                id={`job-${index}-EmployeeReferences`}
+                label="Employee reference PDF path (optional)"
+                placeholder="/documents/example.pdf"
+                value={job.EmployeeReferences ?? ""}
+                onChange={(EmployeeReferences) =>
+                  update(index, { EmployeeReferences })
+                }
+                onBlur={() => touch(index, "EmployeeReferences")}
+                error={errorFor(index, "EmployeeReferences")}
+              />
+            </EntryCard>
           ))}
         </div>
 
-        <div className="flex items-center gap-4">
-          <button
-            onClick={addJob}
-            className="rounded border border-[var(--color-border)] px-3 py-2 text-sm hover:border-[var(--color-accent)]/50 cursor-pointer"
-          >
-            + Add entry
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="rounded bg-[var(--color-accent)] px-4 py-2 font-semibold text-[var(--color-accent-contrast)] disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
-          >
-            {saving ? "Saving..." : "Save All"}
-          </button>
-          {message && (
-            <span className="text-sm text-[var(--color-text-tertiary)]">
-              {message}
-            </span>
-          )}
-        </div>
+        <SaveBar
+          onAdd={() => add(blankJob())}
+          onSave={save}
+          saving={saving}
+          dirty={dirty}
+          message={message}
+          savedOk={savedOk}
+          removedLabel={
+            lastRemoved ? lastRemoved.Company : null
+          }
+          onUndo={undoRemove}
+          viewHref="/#experience"
+        />
       </div>
     </AdminLayout>
   );

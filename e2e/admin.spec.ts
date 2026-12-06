@@ -1,6 +1,7 @@
 import { APIRequestContext, expect, Page, test } from "@playwright/test";
 import experienceSeed from "../data/Experience.json";
 import projectsSeed from "../data/Projects.json";
+import { totpCode, TOTP_STEP_SECONDS } from "../src/lib/totp";
 import { E2E_ADMIN_PASSWORD, FAKE_UPSTASH_URL } from "./env";
 import { trackConsoleErrors } from "./helpers";
 
@@ -522,6 +523,90 @@ test.describe("dashboard: status and backup", () => {
     } finally {
       await phone.close();
       // Back to the env password for the following tests and afterAll.
+      await request.post(`${FAKE_UPSTASH_URL}/__reset`);
+    }
+  });
+
+  test("two-factor login: set up, sign in with app and backup code, turn off", async ({
+    browser,
+    page,
+    request,
+  }) => {
+    await request.post(`${FAKE_UPSTASH_URL}/__reset`);
+    const phone = await browser.newPage();
+    try {
+      await login(phone);
+      await login(page);
+      const section = page.getByRole("region", { name: "Two-factor login" });
+      await expect(section).toContainText("Off.");
+      await section.getByRole("button", { name: "Set up two-factor login" }).click();
+      const secret = (await section.getByTestId("totp-secret").innerText()).replace(/\s/g, "");
+      expect(secret).toMatch(/^[A-Z2-7]{32}$/);
+      await expect(section.getByRole("link", { name: "open in authenticator app" })).toHaveAttribute(
+        "href",
+        new RegExp(`^otpauth://totp/.*secret=${secret}`),
+      );
+
+      await section.getByLabel("Code from the app").fill(
+        String((Number(totpCode(secret)) + 5) % 1_000_000).padStart(6, "0"),
+      );
+      await section.getByRole("button", { name: "Turn on" }).click();
+      await expect(section.getByText("That code doesn't match")).toBeVisible();
+      await section.getByLabel("Code from the app").fill(totpCode(secret));
+      await section.getByRole("button", { name: "Turn on" }).click();
+      await expect(section.getByRole("status")).toHaveText(
+        "Two-factor login is on. All other sessions were logged out.",
+      );
+      const codes = await section.getByRole("list", { name: "Backup codes" }).getByRole("listitem").allInnerTexts();
+      expect(codes).toHaveLength(10);
+      const store = JSON.stringify(await fakeStore(request));
+      expect(store).not.toContain(codes[0]);
+      await section.getByRole("button", { name: "I saved them" }).click();
+      await expect(section).toContainText("10 backup codes left.");
+      expect((await phone.request.get("/api/admin/status")).status()).toBe(401);
+
+      // Password alone is no longer enough.
+      await phone.goto("/admin/login");
+      await phone.locator('input[type="password"]').fill(E2E_ADMIN_PASSWORD);
+      await phone.keyboard.press("Enter");
+      const codeInput = phone.getByLabel("Code from your authenticator app (or a backup code)");
+      await expect(codeInput).toBeFocused();
+      await expect(phone).toHaveURL(/\/admin\/login$/);
+      await codeInput.fill("ZZZZ-ZZZZ");
+      await phone.keyboard.press("Enter");
+      await expect(phone.getByText("Wrong or already used code.")).toBeVisible();
+      // Next step's code: the current one was used to turn 2FA on.
+      await codeInput.fill(totpCode(secret, Date.now() + TOTP_STEP_SECONDS * 1000));
+      await phone.keyboard.press("Enter");
+      await expect(phone).toHaveURL(/\/admin$/);
+      await phone.getByRole("button", { name: "Log out" }).click();
+      await expect(phone).toHaveURL(/\/admin\/login$/);
+
+      // Backup code: works once, the dashboard says how many are left.
+      await phone.locator('input[type="password"]').fill(E2E_ADMIN_PASSWORD);
+      await phone.keyboard.press("Enter");
+      await codeInput.fill(codes[0].toLowerCase());
+      await phone.keyboard.press("Enter");
+      await expect(phone).toHaveURL(/\/admin\?backupCodesLeft=9$/);
+      await expect(
+        phone.getByRole("region", { name: "Two-factor login" }).getByRole("alert"),
+      ).toHaveText("You signed in with a backup code. 9 left.");
+
+      // Turning it off needs password + code.
+      const phoneSection = phone.getByRole("region", { name: "Two-factor login" });
+      await phoneSection.getByRole("button", { name: "Turn off" }).click();
+      await phoneSection.getByLabel("Password").fill(E2E_ADMIN_PASSWORD);
+      await phoneSection.getByLabel("Code from the app (or a backup code)").fill(codes[0]);
+      await phoneSection.getByRole("button", { name: "Turn off two-factor login" }).click();
+      await expect(phoneSection.getByText("That code is not valid")).toBeVisible();
+      await phoneSection.getByLabel("Code from the app (or a backup code)").fill(codes[1]);
+      await phoneSection.getByRole("button", { name: "Turn off two-factor login" }).click();
+      await expect(phoneSection.getByRole("status")).toHaveText("Two-factor login is off.");
+      await expect(phoneSection).toContainText("Off.");
+      expect((await fakeStore(request))["auth:totp"]).toBeUndefined();
+    } finally {
+      await phone.close();
+      // Back to plain password login for afterAll.
       await request.post(`${FAKE_UPSTASH_URL}/__reset`);
     }
   });

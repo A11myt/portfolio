@@ -1,6 +1,7 @@
 import { ChangeEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import AdminLayout from "@/src/components/Admin/AdminLayout";
+import PasswordForm from "@/src/components/Admin/PasswordForm";
 import { saveErrorMessage } from "@/src/components/Admin/saveErrorMessage";
 import { ContentBackup, parseBackup } from "@/src/lib/backup";
 import type { ContentStatus } from "@/src/lib/content";
@@ -206,13 +207,24 @@ export default function AdminDashboard() {
             <>
               <SessionInfo session={status.session} />
               <p className="text-sm text-[var(--color-text-secondary)]">
-                Don&apos;t recognize a login? Log out - that ends every admin
-                session on all devices - and change the password.
+                Don&apos;t recognize a login? Change the password below - that
+                ends every other admin session on all devices.
               </p>
             </>
           ) : (
             !statusError && <p>Loading...</p>
           )}
+        </section>
+
+        <section aria-labelledby="password-heading" className={card}>
+          <h2 id="password-heading" className="text-lg font-bold">
+            Password
+          </h2>
+          <PasswordForm
+            status={status?.password}
+            redisConfigured={status?.redis !== "not-configured"}
+            onChanged={() => void loadStatus()}
+          />
         </section>
 
         <section aria-labelledby="backup-heading" className={card}>

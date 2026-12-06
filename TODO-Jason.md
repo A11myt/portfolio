@@ -63,3 +63,10 @@ Punkte, die Claude nicht selbst entscheiden oder erledigen soll.
   - Nach dem Setzen der Env-Vars **neu deployen** (die Startseite ist statisch,
     die Konfiguration wird beim Build gelesen; spätestens nach 1 h greift
     auch die Revalidierung).
+- [ ] **Admin-Passwort jetzt im Dashboard änderbar** (Abschnitt „Password“,
+      braucht Redis). Danach gilt das in Redis gespeicherte Passwort, nicht
+      mehr `ADMIN_PASSWORD_HASH`. Bitte merken: **Passwort vergessen?** Im
+      Upstash-Konsolen-Data-Browser den Key `auth:password` löschen – dann
+      gilt wieder das Passwort aus der Vercel-Env-Var. Empfehlung: einmal
+      ein neues, langes Passwort setzen (Passwortmanager) und die alte
+      Env-Var trotzdem als Notfall-Zugang behalten.

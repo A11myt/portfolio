@@ -30,6 +30,9 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 
 ## Erledigt (Dezember 2026)
 
+- Admin-Passwort im Dashboard ändern, ohne Redeploy (Hash in Redis, schlägt
+  `ADMIN_PASSWORD_HASH`; alle anderen Sitzungen enden; Rate-Limit; Wiederherstellung
+  durch Löschen des Redis-Keys `auth:password`).
 - Admin-Sitzungen laufen nach 24 h ohne Aktivität ab (gleitende Verlängerung
   bei Nutzung, spätestens 7 Tage nach dem Login); das Dashboard zeigt
   Anmeldezeit, Ablauf, die letzten 5 Logins und den letzten Logout.

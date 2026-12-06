@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { createHash } from "node:crypto";
 import { trackConsoleErrors, waitForHydration } from "./helpers";
 
 test.describe("homepage", () => {
@@ -133,4 +134,46 @@ test.describe("admin gate", () => {
     const cookies = await context.cookies();
     expect(cookies.find((c) => c.name === "admin_session")).toBeUndefined();
   });
+});
+
+test.describe("content security policy", () => {
+  test("is sent and allows the inlined theme script by its hash", async ({ request }) => {
+    const res = await request.get("/");
+    const policy = res.headers()["content-security-policy"];
+    expect(policy).toBeTruthy();
+    expect(policy).not.toContain("unsafe-eval");
+
+    // Every executable inline <script> in the served HTML must be covered by a
+    // hash in script-src, otherwise the browser refuses to run it.
+    const html = await res.text();
+    const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)]
+      .filter(([, attrs]) => !/type="application\/(ld\+)?json"/.test(attrs))
+      .map(([, , body]) => body);
+    expect(inline.length).toBeGreaterThan(0);
+    const scriptSrc = policy.split(";").find((d) => d.trim().startsWith("script-src")) ?? "";
+    for (const body of inline) {
+      const hash = createHash("sha256").update(body, "utf8").digest("base64");
+      expect(scriptSrc, "inline script not allowed by CSP").toContain(`'sha256-${hash}'`);
+    }
+  });
+
+  for (const path of ["/", "/projects", "/impressum", "/admin/login"]) {
+    test(`${path} renders without CSP violations`, async ({ page }) => {
+      const violations: string[] = [];
+      await page.exposeFunction("__reportCsp", (v: string) => violations.push(v));
+      await page.addInitScript(() => {
+        document.addEventListener("securitypolicyviolation", (e) => {
+          (window as unknown as { __reportCsp: (v: string) => void }).__reportCsp(
+            `${e.violatedDirective} ${e.blockedURI}`,
+          );
+        });
+      });
+      await page.emulateMedia({ colorScheme: "light" });
+      await page.goto(path);
+      await waitForHydration(page);
+      // Resolved from prefers-color-scheme by the theme script (React keeps it).
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+      expect(violations).toEqual([]);
+    });
+  }
 });

@@ -70,3 +70,10 @@ Punkte, die Claude nicht selbst entscheiden oder erledigen soll.
       gilt wieder das Passwort aus der Vercel-Env-Var. Empfehlung: einmal
       ein neues, langes Passwort setzen (Passwortmanager) und die alte
       Env-Var trotzdem als Notfall-Zugang behalten.
+- [ ] **Nach dem nächsten Deploy kurz prüfen (CSP):** Die Seite sendet jetzt
+      eine Content-Security-Policy. Lokal ist alles getestet, auf Vercel noch
+      nicht. Bitte einmal die Live-Seite öffnen, in den DevTools (Konsole)
+      nach roten „Content Security Policy“-Meldungen schauen und prüfen, ob
+      im Vercel-Dashboard weiter Analytics-/Speed-Insights-Daten ankommen.
+      Falls nicht: Meldung an Claude geben, die Policy steht in
+      `src/lib/csp.ts`.

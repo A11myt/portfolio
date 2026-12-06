@@ -1,21 +1,5 @@
 import { Html, Head, Main, NextScript } from "next/document";
-
-// Runs before hydration so the page never paints one theme and then
-// flashes to another once React and localStorage catch up.
-const themeInitScript = `
-(function () {
-  try {
-    var stored = localStorage.getItem("theme");
-    var theme =
-      stored === "light" || stored === "dark"
-        ? stored
-        : window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
-        ? "light"
-        : "dark";
-    document.documentElement.setAttribute("data-theme", theme);
-  } catch (e) {}
-})();
-`;
+import { THEME_INIT_SCRIPT } from "@/src/lib/themeScript";
 
 export default function Document() {
   return (
@@ -27,7 +11,7 @@ export default function Document() {
         <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="manifest" href="/site.webmanifest" />
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </Head>
       <body className="antialiased">
         <Main  />

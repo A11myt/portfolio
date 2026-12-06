@@ -252,6 +252,12 @@ describe("/api/admin/status and /api/admin/backup", () => {
     await statusHandler(mockRequest({ method: "GET", cookie: sessionCookie }), res);
     expect(res.statusCode).toBe(200);
     expect(res.body).toMatchObject({ redis: "connected", projects: { source: "seed" } });
+    // Session info for the dashboard (no Redis here: no history).
+    const { session } = res.body as { session: Record<string, unknown> };
+    expect(session).toMatchObject({ logins: [], lastLogout: null });
+    for (const key of ["loginAt", "expiresAt", "maxUntil"]) {
+      expect(session[key]).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    }
     expect(res.headers["cache-control"]).toBe("no-store");
   });
 

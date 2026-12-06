@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME, verifySessionToken } from "@/src/lib/auth";
+import {
+  SESSION_COOKIE_NAME,
+  readSession,
+  renewedSessionCookie,
+} from "@/src/lib/auth";
 
 const PUBLIC_ADMIN_PATHS = new Set([
   "/admin/login",
@@ -15,10 +19,15 @@ export async function proxy(req: NextRequest) {
   }
 
   const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-  const authenticated = await verifySessionToken(token);
+  const session = await readSession(token);
 
-  if (authenticated) {
-    return NextResponse.next();
+  if (session) {
+    const res = NextResponse.next();
+    // Sliding idle timeout: activity pushes the expiry forward (up to the
+    // absolute limit), so only an unused session runs out after 24 h.
+    const renewed = await renewedSessionCookie(session);
+    if (renewed) res.headers.append("Set-Cookie", renewed);
+    return res;
   }
 
   if (pathname.startsWith("/api/")) {

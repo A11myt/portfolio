@@ -30,6 +30,10 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 
 ## Erledigt (Dezember 2026)
 
+- Admin-Sitzungen laufen nach 24 h ohne Aktivität ab (gleitende Verlängerung
+  bei Nutzung, spätestens 7 Tage nach dem Login); das Dashboard zeigt
+  Anmeldezeit, Ablauf, die letzten 5 Logins und den letzten Logout.
+
 - Admin-Sitzungen widerrufbar: Logout erhöht eine Sitzungs-Version in Redis
   und beendet damit alle Sitzungen (auch auf anderen Geräten); bei
   unerreichbarem Redis schlägt die Prüfung sicher fehl.

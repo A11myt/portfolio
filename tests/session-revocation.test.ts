@@ -4,7 +4,7 @@ import { mockRequest, mockResponse } from "./helpers/apiMocks";
 
 // In-memory stand-in for the Upstash client; `down` makes every call throw.
 const fake = vi.hoisted(() => {
-  const store = new Map<string, number>();
+  const store = new Map<string, unknown>();
   const state = { configured: true, down: false };
   const guard = () => {
     if (state.down) throw new Error("redis down");
@@ -16,9 +16,14 @@ const fake = vi.hoisted(() => {
     }),
     incr: vi.fn(async (key: string) => {
       guard();
-      const next = (store.get(key) ?? 0) + 1;
+      const next = Number(store.get(key) ?? 0) + 1;
       store.set(key, next);
       return next;
+    }),
+    set: vi.fn(async (key: string, value: unknown) => {
+      guard();
+      store.set(key, value);
+      return "OK";
     }),
     // Used by the login rate limiter.
     expire: vi.fn(async () => guard()),
@@ -35,7 +40,9 @@ vi.mock("@/src/lib/redis", () => ({
 }));
 
 import {
+  LOGIN_HISTORY_LENGTH,
   SESSION_VERSION_KEY,
+  getAuthActivity,
   createSessionCookie,
   getSessionTokenFromCookieHeader,
   getSessionVersion,
@@ -149,5 +156,36 @@ describe("login + logout", () => {
     const res = await login("192.0.2.3");
     expect(res.statusCode).toBe(503);
     expect(res.headers["set-cookie"]).toBeUndefined();
+  });
+});
+
+describe("login/logout history", () => {
+  it("records logins (newest first, capped) and the last logout", async () => {
+    expect(await getAuthActivity()).toEqual({ logins: [], lastLogout: null });
+    for (let i = 0; i < LOGIN_HISTORY_LENGTH + 2; i++) {
+      expect((await login(`192.0.2.${10 + i}`)).statusCode).toBe(200);
+    }
+    const { logins, lastLogout } = await getAuthActivity();
+    expect(logins).toHaveLength(LOGIN_HISTORY_LENGTH);
+    expect([...logins].sort().reverse()).toEqual(logins);
+    expect(lastLogout).toBeNull();
+
+    const session = cookieOf(await login());
+    await logoutHandler(
+      mockRequest({ method: "POST", cookie: session }),
+      mockResponse(),
+    );
+    expect((await getAuthActivity()).lastLogout).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+  });
+
+  it("an anonymous logout is not recorded", async () => {
+    await logoutHandler(mockRequest({ method: "POST" }), mockResponse());
+    expect((await getAuthActivity()).lastLogout).toBeNull();
+  });
+
+  it("a broken history store never blocks the login", async () => {
+    fake.client.set.mockRejectedValueOnce(new Error("set failed"));
+    expect((await login("192.0.2.40")).statusCode).toBe(200);
+    expect(await getAuthActivity()).toEqual({ logins: [], lastLogout: null });
   });
 });

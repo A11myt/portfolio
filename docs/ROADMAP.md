@@ -14,9 +14,9 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
   `.github/workflows/` verschoben werden (Token mit `workflow`-Scope, siehe
   TODO-Jason.md).
 
-- **Sicherheit, nächster Schritt:** Content-Security-Policy (braucht Nonce
-  oder Hash für das Theme-Inline-Skript und Ausnahmen für Vercel
-  Analytics).
+- **Sicherheit, nächster Schritt:** optionale Zwei-Faktor-Anmeldung (TOTP)
+  für den Admin-Login. Danach ggf. CSP-Verstöße per `report-to` sammeln
+  (braucht einen Endpunkt/Dienst – Jasons Entscheidung).
 
 ## P2 – Kleine Features
 
@@ -30,6 +30,10 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 
 ## Erledigt (Dezember 2026)
 
+- Content-Security-Policy auf allen Seiten: Skripte nur von der eigenen
+  Domain plus Hash für das Theme-Skript (kein `unsafe-inline`/`eval` in
+  Produktion), kein Einbetten in fremde Seiten (`frame-ancestors 'none'`);
+  E2E-Test prüft Hash und CSP-Verstöße.
 - Admin-Passwort im Dashboard ändern, ohne Redeploy (Hash in Redis, schlägt
   `ADMIN_PASSWORD_HASH`; alle anderen Sitzungen enden; Rate-Limit; Wiederherstellung
   durch Löschen des Redis-Keys `auth:password`).

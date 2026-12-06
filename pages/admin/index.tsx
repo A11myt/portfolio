@@ -1,6 +1,7 @@
 import { ChangeEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import AdminLayout from "@/src/components/Admin/AdminLayout";
+import CspReports from "@/src/components/Admin/CspReports";
 import PasswordForm from "@/src/components/Admin/PasswordForm";
 import { saveErrorMessage } from "@/src/components/Admin/saveErrorMessage";
 import { ContentBackup, parseBackup } from "@/src/lib/backup";
@@ -225,6 +226,13 @@ export default function AdminDashboard() {
             redisConfigured={status?.redis !== "not-configured"}
             onChanged={() => void loadStatus()}
           />
+        </section>
+
+        <section aria-labelledby="csp-heading" className={card}>
+          <h2 id="csp-heading" className="text-lg font-bold">
+            Security policy reports
+          </h2>
+          <CspReports redisConfigured={status?.redis !== "not-configured"} />
         </section>
 
         <section aria-labelledby="backup-heading" className={card}>

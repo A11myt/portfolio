@@ -46,6 +46,7 @@ export function mockResponse(
     res.headers[name.toLowerCase()] = value;
     return res;
   }) as unknown as MockResponse["setHeader"];
+  res.end = vi.fn(() => res) as unknown as MockResponse["end"];
   res.revalidate = vi.fn(async (path: string) => {
     if (opts.revalidateFails) throw new Error("revalidate failed");
     res.revalidated.push(path);

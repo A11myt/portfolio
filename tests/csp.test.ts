@@ -48,6 +48,12 @@ describe("buildContentSecurityPolicy", () => {
     expect(directive(dev, "frame-ancestors")).toBe("frame-ancestors 'none'");
   });
 
+  it("reports violations to the own endpoint via report-uri", () => {
+    expect(directive(prod, "report-uri")).toBe("report-uri /api/csp-report");
+    // report-to would make Chromium skip report-uri (see csp.ts).
+    expect(directive(prod, "report-to")).toBeUndefined();
+  });
+
   it("is a single header line", () => {
     expect(prod).not.toMatch(/[\r\n]/);
   });

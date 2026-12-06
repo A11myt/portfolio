@@ -1,6 +1,9 @@
 import { createHash } from "node:crypto";
 import { THEME_INIT_SCRIPT } from "./themeScript";
 
+/** Receiver for violation reports (pages/api/csp-report.ts). */
+export const CSP_REPORT_PATH = "/api/csp-report";
+
 /** CSP source expression (`'sha256-…'`) for an inline script's exact text. */
 export function scriptHashSource(script: string): string {
   return `'sha256-${createHash("sha256").update(script, "utf8").digest("base64")}'`;
@@ -21,6 +24,12 @@ export function scriptHashSource(script: string): string {
  * - `next dev` needs `eval` (React Refresh) and a websocket for HMR, and the
  *   Vercel packages load their debug scripts from `va.vercel-scripts.com`
  *   outside production, so `dev: true` relaxes exactly that.
+ * - Violations are reported to `/api/csp-report` (shown in the admin
+ *   dashboard) via `report-uri` only. Deliberately no `report-to`: Chromium
+ *   then ignores `report-uri` and queues reports through the Reporting API,
+ *   which in testing delivered nothing within 75 s, while `report-uri` posts
+ *   immediately in every browser. The receiver understands both formats, so
+ *   adding `report-to` later is only a header change.
  */
 export function buildContentSecurityPolicy({ dev = false }: { dev?: boolean } = {}): string {
   const directives: Record<string, string[]> = {
@@ -35,8 +44,10 @@ export function buildContentSecurityPolicy({ dev = false }: { dev?: boolean } = 
     "form-action": ["'self'"],
     "frame-ancestors": ["'none'"],
     "manifest-src": ["'self'"],
+    "report-uri": [CSP_REPORT_PATH],
   };
   return Object.entries(directives)
     .map(([name, sources]) => `${name} ${sources.join(" ")}`)
     .join("; ");
 }
+

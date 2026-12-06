@@ -76,4 +76,14 @@ Punkte, die Claude nicht selbst entscheiden oder erledigen soll.
       nach roten „Content Security Policy“-Meldungen schauen und prüfen, ob
       im Vercel-Dashboard weiter Analytics-/Speed-Insights-Daten ankommen.
       Falls nicht: Meldung an Claude geben, die Policy steht in
-      `src/lib/csp.ts`.
+      `src/lib/csp.ts`. Neu: Verstöße landen jetzt auch im Admin-Dashboard
+      unter „Security policy reports“ (braucht Redis, sonst nur in den
+      Vercel-Function-Logs als `csp-violation …`). Einzelne Einträge mit
+      `chrome-extension:` o. Ä. sind meist Browser-Erweiterungen von
+      Besuchern und harmlos.
+- [ ] **Datenschutz: CSP-Berichte erwähnen?** Browser schicken bei
+      CSP-Verstößen automatisch einen Bericht an `/api/csp-report`.
+      Gespeichert werden nur Seiten-URL (ohne Query), blockierte
+      Adresse und Skriptdatei; die IP wird nur gehasht für das Rate-Limit
+      (10 min) verwendet. Ob das in die Datenschutzerklärung gehört,
+      bitte beim Formulieren der Rechtstexte mit entscheiden.

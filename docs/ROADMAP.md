@@ -14,8 +14,9 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
   `.github/workflows/` verschoben werden (Token mit `workflow`-Scope, siehe
   TODO-Jason.md).
 
-- **Sicherheit, nächster Schritt:** optionale Zwei-Faktor-Anmeldung (TOTP)
-  für den Admin-Login.
+- **Sicherheit, nächster Schritt:** QR-Code bei der 2FA-Einrichtung (für die
+  Einrichtung am Desktop; braucht eine kleine Abhängigkeit oder einen
+  eigenen Encoder), danach ggf. Passkeys (WebAuthn) statt TOTP.
 
 ## P2 – Kleine Features
 
@@ -28,6 +29,13 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 - Automatisches Ziehen von GitHub-Metadaten (Stars, letzter Commit) für Projekte.
 
 ## Erledigt (Dezember 2026)
+
+- Optionale Zwei-Faktor-Anmeldung (TOTP) für den Admin: Einrichtung im
+  Dashboard mit jeder Authenticator-App (Schlüssel + `otpauth://`-Link), 10
+  Ersatzcodes (nur als Hash gespeichert, je einmal gültig, neu erzeugbar),
+  Schutz gegen Wiederverwendung eines Codes, Abschalten nur mit Passwort +
+  Code, Rate-Limit. Ohne eigene Abhängigkeit (RFC 6238 mit `node:crypto`),
+  Unit-Tests mit den RFC-Testvektoren und E2E-Ablauf.
 
 - CSP-Verstöße werden gesammelt: Browser melden sie per `report-uri` an
   `/api/csp-report` (eigene Route, kein externer Dienst, Rate-Limit, nur

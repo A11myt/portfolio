@@ -11,7 +11,8 @@ Next.js 16 (Pages Router) · React 19 · TypeScript · Tailwind CSS v4 · Upstas
 - Projektübersicht unter `/projects`, Manifest-Seite unter `/manifest`
 - Kleines Admin-CMS unter `/admin` zum Pflegen von Erfahrung und Projekten (Redis, Passwort-Login):
   Feldprüfung direkt am Feld, Warnung bei ungespeicherten Änderungen, Sortieren, Löschen mit Undo,
-  Status-Anzeige (Redis/Seed) und JSON-Backup zum Herunterladen und Wiederherstellen
+  Status-Anzeige (Redis/Seed), JSON-Backup zum Herunterladen und Wiederherstellen und optionale
+  Zwei-Faktor-Anmeldung (TOTP mit Ersatzcodes)
 - SEO: Meta-/OG-Tags, JSON-LD, `sitemap.xml`, `robots.txt`
 
 ## Lokal starten

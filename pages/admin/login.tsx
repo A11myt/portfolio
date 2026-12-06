@@ -1,10 +1,17 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/router";
 import Seo from "@/src/components/Seo";
+import type { LoginError } from "@/pages/api/admin/login";
+
+const inputClass =
+  "rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none";
 
 export default function AdminLogin() {
   const router = useRouter();
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  // Shown once the server says the password was right but 2FA is on.
+  const [needsCode, setNeedsCode] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -16,7 +23,7 @@ export default function AdminLogin() {
     const res = await fetch("/api/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password }),
+      body: JSON.stringify(needsCode ? { password, code } : { password }),
     });
 
     setSubmitting(false);
@@ -30,11 +37,29 @@ export default function AdminLogin() {
       return;
     }
     if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as Partial<LoginError>;
+      if (body.twoFactor) {
+        setError(
+          needsCode && code.trim()
+            ? "Wrong or already used code."
+            : null,
+        );
+        setNeedsCode(true);
+        setCode("");
+        return;
+      }
       setError("Wrong password.");
       return;
     }
 
-    router.push("/admin");
+    const body = (await res.json().catch(() => ({}))) as {
+      backupCodesLeft?: number;
+    };
+    router.push(
+      typeof body.backupCodesLeft === "number"
+        ? `/admin?backupCodesLeft=${body.backupCodesLeft}`
+        : "/admin",
+    );
   };
 
   return (
@@ -56,10 +81,34 @@ export default function AdminLogin() {
           autoComplete="current-password"
           autoFocus
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setNeedsCode(false);
+          }}
           placeholder="Password"
-          className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none"
+          className={inputClass}
         />
+        {needsCode && (
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="login-code"
+              className="text-sm text-[var(--color-text-secondary)]"
+            >
+              Code from your authenticator app (or a backup code)
+            </label>
+            <input
+              id="login-code"
+              type="text"
+              inputMode="text"
+              autoComplete="one-time-code"
+              autoFocus
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="123456"
+              className={inputClass}
+            />
+          </div>
+        )}
         {error && (
           <p role="alert" className="text-sm text-[var(--color-danger)]">
             {error}

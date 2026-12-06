@@ -87,3 +87,13 @@ Punkte, die Claude nicht selbst entscheiden oder erledigen soll.
       Adresse und Skriptdatei; die IP wird nur gehasht für das Rate-Limit
       (10 min) verwendet. Ob das in die Datenschutzerklärung gehört,
       bitte beim Formulieren der Rechtstexte mit entscheiden.
+- [ ] **Zwei-Faktor-Anmeldung einschalten (optional, empfohlen):** Im
+      Admin-Dashboard unter „Two-factor login“ → „Set up two-factor login“.
+      Am Handy den Link „open in authenticator app“ antippen (oder den
+      Schlüssel von Hand in Aegis/2FAS/Google Authenticator eintragen), den
+      angezeigten Code eingeben. Danach erscheinen **10 Ersatzcodes – nur
+      einmal**: in den Passwortmanager legen. Einschalten meldet alle anderen
+      Sitzungen ab. **Handy und Ersatzcodes verloren?** Im
+      Upstash-Konsolen-Data-Browser den Key `auth:totp` löschen – dann reicht
+      wieder das Passwort. Braucht Redis. Live auf Vercel noch nicht
+      getestet (lokal mit echtem RFC-Algorithmus und Browser-Test).

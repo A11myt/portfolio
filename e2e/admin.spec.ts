@@ -417,6 +417,39 @@ test.describe("dashboard: status and backup", () => {
     await expect(page.getByRole("cell", { name: "Restored Portfolio" })).toBeVisible();
   });
 
+  test("CSP violations on public pages show up in the dashboard and can be cleared", async ({
+    page,
+    request,
+  }) => {
+    // A real violation: the browser blocks an injected inline script and
+    // posts the report to /api/csp-report on its own.
+    await page.goto("/projects?q=private#frag");
+    await page.evaluate(() => {
+      const s = document.createElement("script");
+      s.textContent = "window.__injected = true";
+      document.head.appendChild(s);
+    });
+    await expect
+      .poll(async () => (await fakeStore(request))["csp:reports"] ?? "", { timeout: 10_000 })
+      .toContain("script-src-elem");
+    const stored = (await fakeStore(request))["csp:reports"];
+    expect(stored).toContain("/projects");
+    expect(stored).not.toContain("private"); // query string dropped
+    expect(stored).not.toContain("__injected"); // no script sample
+
+    await login(page);
+    const section = page.getByRole("region", { name: "Security policy reports" });
+    const list = section.getByRole("list", { name: "CSP violations" });
+    await expect(list.getByRole("listitem")).toHaveCount(1);
+    await expect(list).toContainText("script-src-elem blocked inline");
+    await expect(list).toContainText(/on http:\/\/localhost:\d+\/projects/);
+
+    await section.getByRole("button", { name: "Clear reports" }).click();
+    await expect(section.getByRole("status")).toHaveText("Reports cleared.");
+    await expect(section).toContainText("No violations reported.");
+    expect((await fakeStore(request))["csp:reports"]).toBeUndefined();
+  });
+
   test("a broken backup file is refused before anything is written", async ({
     page,
     request,

@@ -15,8 +15,7 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
   TODO-Jason.md).
 
 - **Sicherheit, nächster Schritt:** optionale Zwei-Faktor-Anmeldung (TOTP)
-  für den Admin-Login. Danach ggf. CSP-Verstöße per `report-to` sammeln
-  (braucht einen Endpunkt/Dienst – Jasons Entscheidung).
+  für den Admin-Login.
 
 ## P2 – Kleine Features
 
@@ -29,6 +28,14 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 - Automatisches Ziehen von GitHub-Metadaten (Stars, letzter Commit) für Projekte.
 
 ## Erledigt (Dezember 2026)
+
+- CSP-Verstöße werden gesammelt: Browser melden sie per `report-uri` an
+  `/api/csp-report` (eigene Route, kein externer Dienst, Rate-Limit, nur
+  Seiten-/Dateipfade ohne Query und ohne IP), das Admin-Dashboard zeigt sie
+  gruppiert mit Zähler an und kann sie löschen. E2E-Test mit echtem
+  Verstoß im Browser.
+- `next dev` ohne Konsolenfehler: `X-Content-Type-Options: nosniff` nur noch
+  in Produktion.
 
 - Content-Security-Policy auf allen Seiten: Skripte nur von der eigenen
   Domain plus Hash für das Theme-Skript (kein `unsafe-inline`/`eval` in

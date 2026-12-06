@@ -7,6 +7,7 @@ import {
   SESSION_ABSOLUTE_SECONDS,
   type AuthActivity,
 } from "@/src/lib/auth";
+import { getPasswordStatus, type PasswordStatus } from "@/src/lib/password";
 
 export interface AdminStatus extends ContentStatus {
   session: {
@@ -17,6 +18,7 @@ export interface AdminStatus extends ContentStatus {
     /** Hard limit, no matter how active. */
     maxUntil: string;
   } & AuthActivity;
+  password: PasswordStatus;
 }
 
 const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
@@ -37,9 +39,10 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
   res.setHeader("Cache-Control", "no-store");
-  const [content, activity] = await Promise.all([
+  const [content, activity, password] = await Promise.all([
     getContentStatus(),
     getAuthActivity(),
+    getPasswordStatus(),
   ]);
   const body: AdminStatus = {
     ...content,
@@ -49,6 +52,7 @@ export default async function handler(
       maxUntil: iso(session.loginAt + SESSION_ABSOLUTE_SECONDS),
       ...activity,
     },
+    password,
   };
   return res.status(200).json(body);
 }

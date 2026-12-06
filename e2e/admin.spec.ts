@@ -404,7 +404,7 @@ test.describe("dashboard: status and backup", () => {
     });
     await expect(page.getByText(/with 2 experience entries and \d+ projects/)).toBeVisible();
     await page.getByRole("button", { name: "Restore this backup" }).click();
-    await expect(page.getByRole("status")).toHaveText(
+    await expect(page.getByRole("region", { name: "Backup" }).getByRole("status")).toHaveText(
       "Backup restored. The public pages are updated.",
     );
 
@@ -430,10 +430,66 @@ test.describe("dashboard: status and backup", () => {
         JSON.stringify({ version: 1, experience: [], projects: [{ ...projectsSeed[0], Year: "2026" }] }),
       ),
     });
-    await expect(page.getByRole("status")).toHaveText(
+    await expect(page.getByRole("region", { name: "Backup" }).getByRole("status")).toHaveText(
       "Cannot restore broken.json: Projects, entry 1, Year: Use the format MM-YYYY, e.g. 03-2026.",
     );
     await expect(page.getByRole("button", { name: "Restore this backup" })).toHaveCount(0);
     expect(await fakeStore(request)).toEqual(before);
+  });
+
+  test("changing the password ends other sessions and replaces the old one", async ({
+    browser,
+    page,
+    request,
+  }) => {
+    const newPassword = "e2e-new-password-123";
+    await request.post(`${FAKE_UPSTASH_URL}/__reset`);
+    const phone = await browser.newPage();
+    try {
+      await login(phone);
+      await login(page);
+      const section = page.getByRole("region", { name: "Password" });
+      await expect(section).toContainText("ADMIN_PASSWORD_HASH");
+
+      // Client-side checks, nothing sent yet.
+      await section.locator("#password-current").fill("wrong-password");
+      await section.locator("#password-new").fill("short");
+      await section.locator("#password-confirm").fill("other");
+      await section.getByRole("button", { name: "Change password" }).click();
+      await expect(section.getByText("Use at least 12 characters.")).toBeVisible();
+      await expect(section.getByText("The passwords don't match.")).toBeVisible();
+
+      // Server check of the current password.
+      await section.locator("#password-new").fill(newPassword);
+      await section.locator("#password-confirm").fill(newPassword);
+      await section.getByRole("button", { name: "Change password" }).click();
+      await expect(section.getByText("The current password is wrong")).toBeVisible();
+
+      await section.locator("#password-current").fill(E2E_ADMIN_PASSWORD);
+      await section.getByRole("button", { name: "Change password" }).click();
+      await expect(section.getByRole("status")).toHaveText(
+        "Password changed. All other sessions were logged out.",
+      );
+      await expect(section).toContainText("Set in the admin on");
+      expect(JSON.stringify(await fakeStore(request))).not.toContain(newPassword);
+
+      // This browser stays signed in, the other one is out.
+      expect((await page.request.get("/api/admin/status")).status()).toBe(200);
+      expect((await phone.request.get("/api/admin/status")).status()).toBe(401);
+
+      // Old password no longer works, the new one does.
+      await phone.goto("/admin/login");
+      await phone.locator('input[type="password"]').fill(E2E_ADMIN_PASSWORD);
+      await phone.keyboard.press("Enter");
+      await expect(phone).toHaveURL(/\/admin\/login$/);
+      await expect(phone.getByText("Wrong password.")).toBeVisible();
+      await phone.locator('input[type="password"]').fill(newPassword);
+      await phone.keyboard.press("Enter");
+      await expect(phone).toHaveURL(/\/admin$/);
+    } finally {
+      await phone.close();
+      // Back to the env password for the following tests and afterAll.
+      await request.post(`${FAKE_UPSTASH_URL}/__reset`);
+    }
   });
 });

@@ -1,10 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import bcrypt from "bcryptjs";
 import {
   createSessionCookie,
   getSessionVersion,
   recordLogin,
 } from "@/src/lib/auth";
+import { verifyAdminPassword } from "@/src/lib/password";
 import {
   clearRateLimit,
   getClientIp,
@@ -41,15 +41,17 @@ export default async function handler(
     return res.status(429).json({ error: "Too many attempts" });
   }
 
-  const passwordHash = process.env.ADMIN_PASSWORD_HASH;
   const { password } = req.body ?? {};
-
-  if (typeof password !== "string" || !passwordHash) {
+  if (typeof password !== "string") {
     return res.status(401).json({ error: "Invalid credentials" });
   }
 
-  const valid = await bcrypt.compare(password, passwordHash);
-  if (!valid) {
+  // The password set in the dashboard (Redis) wins over ADMIN_PASSWORD_HASH.
+  const check = await verifyAdminPassword(password);
+  if (check === "unavailable") {
+    return res.status(503).json({ error: "Session store unavailable" });
+  }
+  if (check === "invalid") {
     return res.status(401).json({ error: "Invalid credentials" });
   }
 

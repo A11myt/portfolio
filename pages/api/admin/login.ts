@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import bcrypt from "bcryptjs";
-import { createSessionCookie } from "@/src/lib/auth";
+import { createSessionCookie, getSessionVersion } from "@/src/lib/auth";
 import {
   clearRateLimit,
   getClientIp,
@@ -49,7 +49,13 @@ export default async function handler(
     return res.status(401).json({ error: "Invalid credentials" });
   }
 
+  // Fail closed: a session can only be issued if it can later be revoked.
+  const sessionVersion = await getSessionVersion();
+  if (sessionVersion === null) {
+    return res.status(503).json({ error: "Session store unavailable" });
+  }
+
   await clearRateLimit(LOGIN_RATE_LIMIT, ip);
-  res.setHeader("Set-Cookie", await createSessionCookie());
+  res.setHeader("Set-Cookie", await createSessionCookie(sessionVersion));
   return res.status(200).json({ ok: true });
 }

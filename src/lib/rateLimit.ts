@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { Redis } from "@upstash/redis";
+import { getRedis } from "@/src/lib/redis";
 
 /**
  * Fixed-window rate limiting per client IP, shared by the contact form and
@@ -31,13 +31,6 @@ function hashIp(ip: string): string {
 
 export function rateLimitKey(policy: RateLimitPolicy, ip: string): string {
   return `ratelimit:${policy.name}:${hashIp(ip)}`;
-}
-
-function getRedis(): Redis | null {
-  const url = process.env.REDIS_REST_URL;
-  const token = process.env.REDIS_REST_TOKEN;
-  if (!url || !token) return null;
-  return new Redis({ url, token });
 }
 
 // Per-instance fallback when Redis isn't configured. Serverless instances

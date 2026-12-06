@@ -56,6 +56,30 @@ test("login, navigate and log out", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("logging out ends the session on every device", async ({ browser }) => {
+  const laptop = await browser.newPage();
+  const phone = await browser.newPage();
+  await login(laptop);
+  await login(phone);
+
+  await laptop.getByRole("button", { name: "Log out" }).click();
+  await expect(laptop).toHaveURL(/\/admin\/login$/);
+
+  // The other session still has its cookie, but it no longer counts.
+  expect(
+    (await phone.context().cookies()).some((c) => c.name === "admin_session"),
+  ).toBe(true);
+  expect((await phone.request.get("/api/admin/status")).status()).toBe(401);
+  await phone.goto("/admin/projects");
+  await expect(phone).toHaveURL(/\/admin\/login$/);
+
+  // A fresh login works again.
+  await login(phone);
+  expect((await phone.request.get("/api/admin/status")).status()).toBe(200);
+  await laptop.close();
+  await phone.close();
+});
+
 test("too many failed logins are blocked, other clients are not", async ({
   browser,
 }) => {

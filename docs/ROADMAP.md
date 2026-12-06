@@ -14,10 +14,9 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
   `.github/workflows/` verschoben werden (Token mit `workflow`-Scope, siehe
   TODO-Jason.md).
 
-- **Sicherheit, nächste Schritte:** Content-Security-Policy (braucht Nonce
+- **Sicherheit, nächster Schritt:** Content-Security-Policy (braucht Nonce
   oder Hash für das Theme-Inline-Skript und Ausnahmen für Vercel
-  Analytics), Sitzungen widerrufbar machen (Logout entwertet das JWT bisher
-  nicht, es läuft 7 Tage; z. B. Sitzungs-Version in Redis).
+  Analytics).
 
 ## P2 – Kleine Features
 
@@ -31,6 +30,9 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 
 ## Erledigt (Dezember 2026)
 
+- Admin-Sitzungen widerrufbar: Logout erhöht eine Sitzungs-Version in Redis
+  und beendet damit alle Sitzungen (auch auf anderen Geräten); bei
+  unerreichbarem Redis schlägt die Prüfung sicher fehl.
 - Aktiver Navigationspunkt springt nicht mehr beim Klick (Observer pausiert
   bis `scrollend`, Mittellinien-`rootMargin` statt 50-%-Schwelle).
 - `<html lang>` folgt der gewählten Sprache (Default `de`).

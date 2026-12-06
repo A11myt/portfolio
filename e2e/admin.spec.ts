@@ -358,6 +358,30 @@ test.describe("dashboard: status and backup", () => {
     await expect(status).toContainText("Experience: " + experienceSeed.length + " entries, from the seed file");
   });
 
+  test("session section shows logins, logout and a 24 h idle expiry", async ({
+    page,
+    request,
+  }) => {
+    await request.post(`${FAKE_UPSTASH_URL}/__reset`);
+    await login(page);
+    await page.getByRole("button", { name: "Log out" }).click();
+    await expect(page).toHaveURL(/\/admin\/login$/);
+    await login(page);
+
+    const cookie = (await page.context().cookies()).find(
+      (c) => c.name === "admin_session",
+    );
+    const hoursLeft = (cookie!.expires - Date.now() / 1000) / 3600;
+    expect(hoursLeft).toBeGreaterThan(23.9);
+    expect(hoursLeft).toBeLessThanOrEqual(24);
+
+    const session = page.getByRole("region", { name: "Session" });
+    await expect(session).toContainText("Signed in");
+    await expect(session).toContainText("if idle");
+    await expect(session.locator("dd ul li")).toHaveCount(2);
+    await expect(session.getByText("none recorded")).toHaveCount(0);
+  });
+
   test("download a backup, then restore an edited copy", async ({ page, request }) => {
     await login(page);
     const downloadPromise = page.waitForEvent("download");

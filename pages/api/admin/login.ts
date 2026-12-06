@@ -1,6 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import bcrypt from "bcryptjs";
-import { createSessionCookie, getSessionVersion } from "@/src/lib/auth";
+import {
+  createSessionCookie,
+  getSessionVersion,
+  recordLogin,
+} from "@/src/lib/auth";
 import {
   clearRateLimit,
   getClientIp,
@@ -56,6 +60,7 @@ export default async function handler(
   }
 
   await clearRateLimit(LOGIN_RATE_LIMIT, ip);
+  await recordLogin();
   res.setHeader("Set-Cookie", await createSessionCookie(sessionVersion));
   return res.status(200).json({ ok: true });
 }

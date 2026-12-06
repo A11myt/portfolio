@@ -4,6 +4,7 @@ import AdminLayout from "@/src/components/Admin/AdminLayout";
 import { saveErrorMessage } from "@/src/components/Admin/saveErrorMessage";
 import { ContentBackup, parseBackup } from "@/src/lib/backup";
 import type { ContentStatus } from "@/src/lib/content";
+import type { AdminStatus } from "@/pages/api/admin/status";
 
 const card =
   "flex flex-col gap-3 rounded border border-[var(--color-border)] bg-[var(--color-surface)]/50 p-4";
@@ -42,8 +43,40 @@ function SourceLine({
   );
 }
 
+const formatTime = (iso: string) => new Date(iso).toLocaleString();
+
+function SessionInfo({ session }: { session: AdminStatus["session"] }) {
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+      <dt className="font-semibold">Signed in</dt>
+      <dd>{formatTime(session.loginAt)}</dd>
+      <dt className="font-semibold">Expires</dt>
+      <dd>
+        {formatTime(session.expiresAt)} if idle (renewed while you work, at
+        most until {formatTime(session.maxUntil)})
+      </dd>
+      <dt className="font-semibold">Recent logins</dt>
+      <dd>
+        {session.logins.length ? (
+          <ul>
+            {session.logins.map((at, i) => (
+              <li key={i}>{formatTime(at)}</li>
+            ))}
+          </ul>
+        ) : (
+          "none recorded"
+        )}
+      </dd>
+      <dt className="font-semibold">Last logout</dt>
+      <dd>
+        {session.lastLogout ? formatTime(session.lastLogout) : "none recorded"}
+      </dd>
+    </dl>
+  );
+}
+
 export default function AdminDashboard() {
-  const [status, setStatus] = useState<ContentStatus | null>(null);
+  const [status, setStatus] = useState<AdminStatus | null>(null);
   const [statusError, setStatusError] = useState(false);
   const [pending, setPending] = useState<ContentBackup | null>(null);
   const [restoreMessage, setRestoreMessage] = useState<string | null>(null);
@@ -53,7 +86,7 @@ export default function AdminDashboard() {
     try {
       const res = await fetch("/api/admin/status");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setStatus((await res.json()) as ContentStatus);
+      setStatus((await res.json()) as AdminStatus);
       setStatusError(false);
     } catch {
       setStatusError(true);
@@ -162,6 +195,23 @@ export default function AdminDashboard() {
                 />
               </ul>
             </>
+          )}
+        </section>
+
+        <section aria-labelledby="session-heading" className={card}>
+          <h2 id="session-heading" className="text-lg font-bold">
+            Session
+          </h2>
+          {status ? (
+            <>
+              <SessionInfo session={status.session} />
+              <p className="text-sm text-[var(--color-text-secondary)]">
+                Don&apos;t recognize a login? Log out - that ends every admin
+                session on all devices - and change the password.
+              </p>
+            </>
+          ) : (
+            !statusError && <p>Loading...</p>
           )}
         </section>
 

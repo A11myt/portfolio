@@ -14,9 +14,9 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
   `.github/workflows/` verschoben werden (Token mit `workflow`-Scope, siehe
   TODO-Jason.md).
 
-- **Sicherheit, nächster Schritt:** QR-Code bei der 2FA-Einrichtung (für die
-  Einrichtung am Desktop; braucht eine kleine Abhängigkeit oder einen
-  eigenen Encoder), danach ggf. Passkeys (WebAuthn) statt TOTP.
+- **Sicherheit, nächster Schritt:** Passkeys (WebAuthn) als Alternative zu
+  TOTP prüfen (braucht vermutlich eine Abhängigkeit wie `@simplewebauthn`,
+  Speicherung der Credentials in Redis).
 
 ## P2 – Kleine Features
 
@@ -29,6 +29,12 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 - Automatisches Ziehen von GitHub-Metadaten (Stars, letzter Commit) für Projekte.
 
 ## Erledigt (Dezember 2026)
+
+- 2FA-Einrichtung zeigt einen QR-Code (Einrichtung am Desktop: Handy-App
+  scannt den Bildschirm). Eigener QR-Encoder ohne Laufzeit-Abhängigkeit,
+  als SVG gerendert (CSP-konform); Unit-Tests und E2E-Test decodieren den
+  Code mit einem unabhängigen Leser (`jsqr`) und vergleichen ihn mit dem
+  `otpauth://`-Link.
 
 - Optionale Zwei-Faktor-Anmeldung (TOTP) für den Admin: Einrichtung im
   Dashboard mit jeder Authenticator-App (Schlüssel + `otpauth://`-Link), 10

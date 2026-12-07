@@ -1,4 +1,4 @@
-export const SITE_URL = "https://www.jjohnsonportfolio.de";
+export const SITE_URL = "https://www.a11myt.dev";
 export const SITE_NAME = "Jason Johnson - Portfolio";
 export const DEFAULT_TITLE = "Jason Johnson - Portfolio";
 export const DEFAULT_DESCRIPTION =

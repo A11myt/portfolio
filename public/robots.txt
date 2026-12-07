@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /api
 
-Sitemap: https://www.jjohnsonportfolio.de/sitemap.xml
+Sitemap: https://www.a11myt.dev/sitemap.xml

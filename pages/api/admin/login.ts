@@ -11,6 +11,7 @@ import {
   hitRateLimit,
   type RateLimitPolicy,
 } from "@/src/lib/rateLimit";
+import { getTwoFactorState, verifySecondFactor } from "@/src/lib/twoFactor";
 
 /**
  * Brute-force guard: every attempt counts, a successful login clears the
@@ -22,6 +23,15 @@ export const LOGIN_RATE_LIMIT: RateLimitPolicy = {
   max: 10,
   windowSeconds: 15 * 60,
 };
+
+/**
+ * 401 body when the password was right but 2FA is on: the client then asks
+ * for the code and sends password + code again.
+ */
+export interface LoginError {
+  error: string;
+  twoFactor?: boolean;
+}
 
 export default async function handler(
   req: NextApiRequest,
@@ -55,6 +65,32 @@ export default async function handler(
     return res.status(401).json({ error: "Invalid credentials" });
   }
 
+  const twoFactor = await getTwoFactorState();
+  if (twoFactor.state === "unavailable") {
+    return res.status(503).json({ error: "Session store unavailable" });
+  }
+  let backupCodesLeft: number | undefined;
+  if (twoFactor.state === "on") {
+    const { code } = req.body ?? {};
+    if (typeof code !== "string" || !code.trim()) {
+      return res.status(401).json({
+        error: "Two-factor code required",
+        twoFactor: true,
+      } satisfies LoginError);
+    }
+    const check = await verifySecondFactor(twoFactor.record, code);
+    if (check.result === "unavailable") {
+      return res.status(503).json({ error: "Session store unavailable" });
+    }
+    if (check.result === "invalid") {
+      return res.status(401).json({
+        error: "Invalid two-factor code",
+        twoFactor: true,
+      } satisfies LoginError);
+    }
+    if (check.usedBackupCode) backupCodesLeft = check.backupCodesLeft;
+  }
+
   // Fail closed: a session can only be issued if it can later be revoked.
   const sessionVersion = await getSessionVersion();
   if (sessionVersion === null) {
@@ -64,5 +100,5 @@ export default async function handler(
   await clearRateLimit(LOGIN_RATE_LIMIT, ip);
   await recordLogin();
   res.setHeader("Set-Cookie", await createSessionCookie(sessionVersion));
-  return res.status(200).json({ ok: true });
+  return res.status(200).json({ ok: true, backupCodesLeft });
 }

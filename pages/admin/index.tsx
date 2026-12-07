@@ -1,8 +1,10 @@
 import { ChangeEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import AdminLayout from "@/src/components/Admin/AdminLayout";
 import CspReports from "@/src/components/Admin/CspReports";
 import PasswordForm from "@/src/components/Admin/PasswordForm";
+import TwoFactorForm from "@/src/components/Admin/TwoFactorForm";
 import { saveErrorMessage } from "@/src/components/Admin/saveErrorMessage";
 import { ContentBackup, parseBackup } from "@/src/lib/backup";
 import type { ContentStatus } from "@/src/lib/content";
@@ -78,6 +80,12 @@ function SessionInfo({ session }: { session: AdminStatus["session"] }) {
 }
 
 export default function AdminDashboard() {
+  const router = useRouter();
+  const backupCodesLeft = router.query.backupCodesLeft;
+  const backupCodeUsed =
+    typeof backupCodesLeft === "string" && /^\d+$/.test(backupCodesLeft)
+      ? Number(backupCodesLeft)
+      : undefined;
   const [status, setStatus] = useState<AdminStatus | null>(null);
   const [statusError, setStatusError] = useState(false);
   const [pending, setPending] = useState<ContentBackup | null>(null);
@@ -225,6 +233,16 @@ export default function AdminDashboard() {
             status={status?.password}
             redisConfigured={status?.redis !== "not-configured"}
             onChanged={() => void loadStatus()}
+          />
+        </section>
+
+        <section aria-labelledby="two-factor-heading" className={card}>
+          <h2 id="two-factor-heading" className="text-lg font-bold">
+            Two-factor login
+          </h2>
+          <TwoFactorForm
+            redisConfigured={status ? status.redis !== "not-configured" : true}
+            backupCodeUsed={backupCodeUsed}
           />
         </section>
 

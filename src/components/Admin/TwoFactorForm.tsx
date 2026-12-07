@@ -5,6 +5,7 @@ import type {
   TwoFactorResponse,
 } from "@/pages/api/admin/two-factor";
 import type { TwoFactorStatus } from "@/src/lib/twoFactor";
+import QrCode from "./QrCode";
 
 const button =
   "cursor-pointer rounded border border-[var(--color-border)] px-3 py-2 text-sm hover:border-[var(--color-accent)]/50 disabled:cursor-not-allowed disabled:opacity-50";
@@ -63,7 +64,8 @@ const groupSecret = (secret: string) => secret.replace(/(.{4})(?=.)/g, "$1 ");
 
 /**
  * Dashboard section for the optional two-factor login (TOTP): set up with
- * any authenticator app, one-time backup codes, regenerate, turn off.
+ * any authenticator app (QR code, link or key), one-time backup codes,
+ * regenerate, turn off.
  */
 export default function TwoFactorForm({
   redisConfigured = true,
@@ -260,7 +262,13 @@ export default function TwoFactorForm({
           {mode === "setup" && setup && (
             <ol className="flex list-decimal flex-col gap-2 pl-5">
               <li>
-                On your phone:{" "}
+                Scan this code with your authenticator app:
+                <div className="mt-2">
+                  <QrCode value={setup.uri} label="QR code for the authenticator app" />
+                </div>
+              </li>
+              <li>
+                On this phone:{" "}
                 <a href={setup.uri} className="text-[var(--color-accent)] underline">
                   open in authenticator app
                 </a>

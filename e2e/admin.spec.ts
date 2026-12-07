@@ -1,4 +1,5 @@
-import { APIRequestContext, expect, Page, test } from "@playwright/test";
+import { APIRequestContext, expect, Locator, Page, test } from "@playwright/test";
+import jsQR from "jsqr";
 import experienceSeed from "../data/Experience.json";
 import projectsSeed from "../data/Projects.json";
 import { totpCode, TOTP_STEP_SECONDS } from "../src/lib/totp";
@@ -14,6 +15,25 @@ test.describe.configure({ mode: "serial" });
 async function fakeStore(request: APIRequestContext) {
   const res = await request.get(`${FAKE_UPSTASH_URL}/__dump`);
   return (await res.json()) as Record<string, string>;
+}
+
+/** Rasterises the rendered QR <svg> in the browser and decodes it like a phone camera would. */
+async function scanQrCode(svg: Locator): Promise<string | null> {
+  const { width, height, data } = await svg.evaluate(async (el) => {
+    const scale = 4;
+    const box = el.getBoundingClientRect();
+    const img = new Image();
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(el))}`;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(box.width * scale);
+    canvas.height = Math.round(box.height * scale);
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    return { width: pixels.width, height: pixels.height, data: Array.from(pixels.data) };
+  });
+  return jsQR(Uint8ClampedArray.from(data), width, height)?.data ?? null;
 }
 
 async function login(page: Page) {
@@ -545,6 +565,11 @@ test.describe("dashboard: status and backup", () => {
       await expect(section.getByRole("link", { name: "open in authenticator app" })).toHaveAttribute(
         "href",
         new RegExp(`^otpauth://totp/.*secret=${secret}`),
+      );
+      const qr = section.getByRole("img", { name: "QR code for the authenticator app" });
+      await expect(qr).toBeVisible();
+      expect(await scanQrCode(qr)).toBe(
+        await section.getByRole("link", { name: "open in authenticator app" }).getAttribute("href"),
       );
 
       await section.getByLabel("Code from the app").fill(

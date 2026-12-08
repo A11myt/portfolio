@@ -8,9 +8,9 @@ import Contact, { ContactConfig } from "@/src/components/Home/Contact";
 import ThemeToggle from "@/src/components/ThemeToggle";
 import LanguageToggle from "@/src/components/LanguageToggle";
 import { useLanguage } from "@/src/context/LanguageContext";
-import { getExperience, getProjects } from "@/src/lib/content";
+import { getExperience, getProfile, getProjects } from "@/src/lib/content";
 import { getContactConfig } from "@/src/lib/contactConfig";
-import { Job, GithubProject } from "@/src/types/Types";
+import { Job, GithubProject, Profile } from "@/src/types/Types";
 import Seo from "@/src/components/Seo";
 import LegalLinks from "@/src/components/Legal/LegalLinks";
 import { SITE_URL } from "@/src/lib/seo";
@@ -19,9 +19,10 @@ type HomeProps = {
   jobs: Job[];
   projects: GithubProject[];
   contact: ContactConfig;
+  profile: Profile;
 };
 
-export default function Home({ jobs, projects, contact }: HomeProps) {
+export default function Home({ jobs, projects, contact, profile }: HomeProps) {
   const showContact = contact.formEnabled || contact.email !== null;
 
   const [locationHash, setLocationHash] = useState("#about");
@@ -111,20 +112,16 @@ export default function Home({ jobs, projects, contact }: HomeProps) {
       className={`bg-grid overflow-auto w-full h-[100vh] fixed`}
     >
       <Seo
-        title="Jason Johnson - Portfolio"
-        description="Jason Johnson's portfolio website — Full Stack Developer projects, experience and skills."
+        title={`${profile.Name} - Portfolio`}
+        description={`${profile.Name}'s portfolio website — ${profile.Title.en} projects, experience and skills.`}
         path="/"
         jsonLd={{
           "@context": "https://schema.org",
           "@type": "Person",
-          name: "Jason Johnson",
-          jobTitle: "Full Stack Developer",
+          name: profile.Name,
+          jobTitle: profile.Title[language],
           url: SITE_URL,
-          sameAs: [
-            "https://github.com/A11myt",
-            "https://www.linkedin.com/in/jason-johnson-8b305b82/",
-            "https://www.instagram.com/jason_jo94",
-          ],
+          sameAs: profile.Socials.map((link) => link.Url),
         }}
       />
       <div>
@@ -134,11 +131,12 @@ export default function Home({ jobs, projects, contact }: HomeProps) {
               location={locationHash}
               handleItemClick={handleItemClick}
               language={language}
+              profile={profile}
               showContact={showContact}
             />
             <div className="flex flex-col h-full w-full gap-y-4">
               <section className=" lg:pb-20 lg:py-24" id="about" title="About">
-                <About lang={language} />
+                <About text={profile.About[language]} />
               </section>
               <section id="experience" title="Experience">
                 <Experience jobs={jobs} lang={language} />
@@ -153,7 +151,7 @@ export default function Home({ jobs, projects, contact }: HomeProps) {
               )}
               <footer className="flex flex-col gap-2 pb-4 xl:pb-24">
                 <p>
-                  &copy; {new Date().getFullYear()} Jason Johnson. All Rights
+                  &copy; {new Date().getFullYear()} {profile.Name}. All Rights
                   Reserved.
                 </p>
                 <LegalLinks lang={language} />
@@ -171,9 +169,13 @@ export default function Home({ jobs, projects, contact }: HomeProps) {
 }
 
 export const getStaticProps: GetStaticProps<HomeProps> = async () => {
-  const [jobs, projects] = await Promise.all([getExperience(), getProjects()]);
+  const [jobs, projects, profile] = await Promise.all([
+    getExperience(),
+    getProjects(),
+    getProfile(),
+  ]);
   return {
-    props: { jobs, projects, contact: getContactConfig() },
+    props: { jobs, projects, profile, contact: getContactConfig() },
     // Safety-net fallback; admin saves trigger on-demand revalidation instead.
     revalidate: 3600,
   };

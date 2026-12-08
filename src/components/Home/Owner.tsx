@@ -1,18 +1,17 @@
-import {
-  faGithub,
-  faLinkedin,
-  faInstagram,
-} from "@fortawesome/free-brands-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
+import SocialIcon from "@/src/components/SocialIcon";
+import { SOCIAL_LABELS } from "@/src/lib/profile";
+import type { Language, Profile } from "@/src/types/Types";
 
 export default function Owner(props: {
   location: string;
-  language: string;
+  language: Language;
+  profile: Profile;
   handleItemClick: (hash: string) => void;
   showContact?: boolean;
 }) {
   const windowLocation = props.location;
+  const { profile, language } = props;
 
   const labels = props.language === "de" ? labelStore.de : labelStore.en;
   const navItems = [
@@ -25,11 +24,13 @@ export default function Owner(props: {
   return (
     <div className="lg:sticky pt-8 md:pt-0 lg:top-0 lg:flex lg:max-h-screen lg:w-full lg:flex-col lg:justify-between lg:py-24">
       <div className="flex flex-col gap-2 pb-4 lg:pb-0">
-        <h1 className="text-5xl md:text-6xl font-black md:leading-4 mb-4">Jason Johnson</h1>
-        <h2 className="font-extrabold">Full Stack Developer</h2>
-        <p className="pt-1 text-[var(--color-text-tertiary)] text-sm font-bold">
-          Passion for Technology - Focus on Results
-        </p>
+        <h1 className="text-5xl md:text-6xl font-black md:leading-4 mb-4">{profile.Name}</h1>
+        <h2 className="font-extrabold">{profile.Title[language]}</h2>
+        {profile.Tagline[language] && (
+          <p className="pt-1 text-[var(--color-text-tertiary)] text-sm font-bold">
+            {profile.Tagline[language]}
+          </p>
+        )}
       </div>
       <div className="visible lg:hidden h-auto w-full z-10 fixed left-0 top-0">
         <div className="p-5 font-bold backdrop-blur">
@@ -73,17 +74,20 @@ export default function Owner(props: {
       </nav>
 
       <div className="flex flex-col gap-4">
-        <div className="flex gap-4">
-          <a href="https://github.com/A11myt" aria-label="GitHub">
-            <FontAwesomeIcon icon={faGithub} className="h-8" />
-          </a>
-          <a href="https://www.linkedin.com/in/jason-johnson-8b305b82/" aria-label="LinkedIn">
-            <FontAwesomeIcon icon={faLinkedin} className="h-8" />
-          </a>
-          <a href="https://www.instagram.com/jason_jo94" aria-label="Instagram">
-            <FontAwesomeIcon icon={faInstagram} className="h-8" />
-          </a>
-        </div>
+        {profile.Socials.length > 0 && (
+          <div className="flex gap-4">
+            {profile.Socials.map((link) => (
+              <a
+                key={link.Platform}
+                href={link.Url}
+                aria-label={SOCIAL_LABELS[link.Platform]}
+                rel="me"
+              >
+                <SocialIcon platform={link.Platform} className="h-8" />
+              </a>
+            ))}
+          </div>
+        )}
         <Link
           href="/manifest"
           className="text-xs text-[var(--color-text-tertiary)] hover:text-[var(--color-accent)] transition-colors duration-200"

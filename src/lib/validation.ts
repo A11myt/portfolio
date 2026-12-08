@@ -1,4 +1,10 @@
-import { GithubProject, Job } from "@/src/types/Types";
+import {
+  GithubProject,
+  Job,
+  Profile,
+  SOCIAL_PLATFORMS,
+  SocialPlatform,
+} from "@/src/types/Types";
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((v) => typeof v === "string");
@@ -43,6 +49,28 @@ export function isValidProjects(value: unknown): value is GithubProject[] {
   });
 }
 
+export function isValidProfile(value: unknown): value is Profile {
+  const profile = value as Partial<Profile> | null;
+  return (
+    !!profile &&
+    typeof profile === "object" &&
+    !Array.isArray(profile) &&
+    typeof profile.Name === "string" &&
+    isBilingual(profile.Title) &&
+    isBilingual(profile.Tagline) &&
+    isBilingual(profile.About) &&
+    Array.isArray(profile.Socials) &&
+    profile.Socials.every((item) => {
+      const link = item as { Platform?: unknown; Url?: unknown } | null;
+      return (
+        !!link &&
+        SOCIAL_PLATFORMS.includes(link.Platform as SocialPlatform) &&
+        typeof link.Url === "string"
+      );
+    })
+  );
+}
+
 const trimList = (list: string[]) =>
   list.map((s) => s.trim()).filter((s) => s.length > 0);
 
@@ -76,4 +104,27 @@ export function normalizeProjects(projects: GithubProject[]): GithubProject[] {
     Link: project.Link.trim(),
     BuiltWith: trimList(project.BuiltWith),
   }));
+}
+
+const trimBoth = (value: { de: string; en: string }) => ({
+  de: value.de.trim(),
+  en: value.en.trim(),
+});
+
+/**
+ * Trims the single-line fields and drops social links whose URL was left
+ * empty. The About text keeps its inner line breaks (blank line = new
+ * paragraph), only outer whitespace goes. Unknown extra keys are dropped.
+ */
+export function normalizeProfile(profile: Profile): Profile {
+  return {
+    Name: profile.Name.trim(),
+    Title: trimBoth(profile.Title),
+    Tagline: trimBoth(profile.Tagline),
+    About: trimBoth(profile.About),
+    Socials: profile.Socials.map((link) => ({
+      Platform: link.Platform,
+      Url: link.Url.trim(),
+    })).filter((link) => link.Url !== ""),
+  };
 }

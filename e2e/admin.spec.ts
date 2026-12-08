@@ -308,6 +308,58 @@ test("a new experience entry survives a reload", async ({ page }) => {
   await expect(page.locator("#experience").getByText("E2E GmbH")).toBeVisible();
 });
 
+test("education entries appear on the homepage (with nav item) and the CV", async ({
+  page,
+  request,
+}) => {
+  // Empty seed: no section, no nav item.
+  await page.goto("/");
+  await expect(page.locator("section#education")).toHaveCount(0);
+
+  await login(page);
+  await page.goto("/admin/education");
+  await expect(page.getByText("No entries yet.")).toBeVisible();
+  await page.getByRole("button", { name: "+ Add entry" }).click();
+  // Required fields are checked at the field before anything is sent.
+  await page.locator("#education-0-Link").fill("example.com");
+  await page.locator("#education-0-Link").blur();
+  await expect(page.locator("#education-0-Link-error")).toHaveText(
+    "Link must start with http:// or https://.",
+  );
+  await page.locator("#education-0-Degree-de").fill("B.Sc. Informatik");
+  await page.locator("#education-0-Degree-en").fill("B.Sc. Computer Science");
+  await page.locator("#education-0-Institution").fill("  E2E University ");
+  await page.locator("#education-0-Period").fill("2015 - 2018");
+  await page.locator("#education-0-Location").fill("Cologne");
+  await page.locator("#education-0-Link").fill("https://example.com");
+  await page.locator("#education-0-Certificate").fill("/documents/EI-Arbeitszeugnis.pdf");
+  await page.getByRole("button", { name: "Save All" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved.");
+  const stored = JSON.parse((await fakeStore(request))["content:education"]);
+  expect(stored[0].Institution).toBe("E2E University");
+
+  await page.goto("/?lang=en");
+  const section = page.locator("section#education");
+  await expect(section.getByRole("heading", { name: "B.Sc. Computer Science" })).toBeVisible();
+  await expect(section).toContainText("E2E University, Cologne");
+  await expect(section.getByRole("link", { name: "Certificate (PDF) ↗" })).toHaveAttribute(
+    "href",
+    "/documents/EI-Arbeitszeugnis.pdf",
+  );
+  await expect(
+    page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Education" }),
+  ).toHaveAttribute("href", "#education");
+
+  await page.goto("/cv?lang=de");
+  await expect(page.getByRole("heading", { name: "Ausbildung" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "B.Sc. Informatik" })).toBeVisible();
+
+  // Back to the empty seed so the visual baselines stay as they are.
+  await page.goto("/admin");
+  const res = await page.request.put("/api/admin/education", { data: educationSeed });
+  expect(res.status()).toBe(200);
+});
+
 test.describe("unsaved changes", () => {
   test("nav links and logout ask before discarding edits", async ({ page }) => {
     await login(page);

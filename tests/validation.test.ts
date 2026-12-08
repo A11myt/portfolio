@@ -20,6 +20,8 @@ describe("isValidJobs / isValidProjects", () => {
     expect(isValidJobs([{ ...jobs[0], Stack: [1, 2] }])).toBe(false);
     expect(isValidJobs([{ ...jobs[0], Description: { de: "x" } }])).toBe(false);
     expect(isValidProjects([{ ...projects[0], frontPage: "yes" }])).toBe(false);
+    expect(isValidProjects([{ ...projects[0], cv: "yes" }])).toBe(false);
+    expect(isValidProjects([{ ...projects[0], cv: false }])).toBe(true);
     expect(isValidProjects([{ ...projects[0], BuiltWith: "React" }])).toBe(false);
   });
 });

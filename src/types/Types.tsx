@@ -7,6 +7,8 @@ export type GithubProject = {
   BuiltWith: string[];
   Link: string;
   frontPage: boolean;
+  /** Listed on the printable CV (/cv). Unset: follows `frontPage`. */
+  cv?: boolean;
 };
 
 export type Language = "de" | "en";

@@ -68,7 +68,7 @@ describe("validateProject", () => {
     expect(validateProject(project({ Image: "images/a.png" })).Image).toBeDefined();
   });
 
-  it("requires both descriptions only for homepage projects", () => {
+  it("requires both descriptions only for homepage and CV projects", () => {
     const empty = { de: "", en: " " };
     expect(
       Object.keys(validateProject(project({ Description: empty }))).sort(),
@@ -76,6 +76,10 @@ describe("validateProject", () => {
     expect(
       validateProject(project({ Description: empty, frontPage: false })),
     ).toEqual({});
+    // ... and for projects listed on the CV.
+    expect(
+      Object.keys(validateProject(project({ Description: empty, frontPage: false, cv: true }))),
+    ).toHaveLength(2);
   });
 });
 

@@ -1,3 +1,4 @@
+import { isOnCv } from "@/src/lib/cv";
 import { GithubProject, Job, Profile } from "@/src/types/Types";
 
 /**
@@ -44,9 +45,9 @@ export function validateProject(project: GithubProject): FieldErrors {
   if (image !== "" && !image.startsWith("/") && !HTTP_URL.test(image))
     errors.Image = "Image must be a path starting with / or an http(s) URL.";
 
-  // Several older projects have no text yet; they may stay off the homepage,
-  // but anything shown on the homepage needs both languages.
-  if (project.frontPage) checkDescription(errors, project.Description);
+  // Several older projects have no text yet; they may stay off the homepage
+  // and the CV, but anything shown there needs both languages.
+  if (project.frontPage || isOnCv(project)) checkDescription(errors, project.Description);
   return errors;
 }
 

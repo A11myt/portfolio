@@ -196,6 +196,28 @@ test("saving projects updates the store and the public pages", async ({
   await expect(page.locator("#projects").getByText("E2E Portfolio")).toBeVisible();
 });
 
+test("the CV lists only the projects marked \"Show on CV\"", async ({ page }) => {
+  await login(page);
+  const cvLink = page.getByRole("link", { name: /View \/ print CV/ });
+  await expect(cvLink).toHaveAttribute("href", "/cv");
+
+  await page.goto("/admin/projects");
+  const name = await page.locator("#project-0-Name").inputValue();
+  // Old entries without the field follow "Show on homepage".
+  const onCv = page.getByRole("checkbox", { name: "Show on CV" }).first();
+  await expect(onCv).toBeChecked();
+  await onCv.uncheck();
+  await page.getByRole("button", { name: "Save All" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved.");
+
+  // Saving projects revalidates /cv; the homepage keeps the project.
+  await page.goto("/cv");
+  await expect(page.getByRole("heading", { level: 2, name: "Ausgewählte Projekte" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name, exact: true })).toHaveCount(0);
+  await page.goto("/");
+  await expect(page.locator("#projects").getByText(name, { exact: true })).toBeVisible();
+});
+
 test("editing the profile updates the homepage header, about text and links", async ({
   page,
   request,

@@ -44,7 +44,8 @@ export function isValidProjects(value: unknown): value is GithubProject[] {
       isBilingual(project.Description) &&
       isStringArray(project.BuiltWith) &&
       typeof project.Link === "string" &&
-      typeof project.frontPage === "boolean"
+      typeof project.frontPage === "boolean" &&
+      (project.cv === undefined || typeof project.cv === "boolean")
     );
   });
 }

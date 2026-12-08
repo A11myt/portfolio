@@ -177,6 +177,18 @@ export default function AdminDashboard() {
           <Link href="/admin/projects" className={`${card} hover:border-[var(--color-accent)]/50`}>
             Manage Projects
           </Link>
+          {/* Public page, so a plain link in a new tab (keeps unsaved admin state). */}
+          <a
+            href="/cv"
+            target="_blank"
+            rel="noopener"
+            className={`${card} hover:border-[var(--color-accent)]/50`}
+          >
+            View / print CV ↗
+            <span className="block text-sm text-[var(--color-text-secondary)]">
+              Built from profile, experience and the projects marked &quot;Show on CV&quot;.
+            </span>
+          </a>
         </div>
 
         <section aria-labelledby="status-heading" className={card}>

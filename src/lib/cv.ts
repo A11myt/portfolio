@@ -1,10 +1,18 @@
 import type { GithubProject, Job } from "@/src/types/Types";
 import { sortProjectsByYear } from "@/src/utils/projectYear";
 
-/** Projects shown on the CV: the front-page selection, newest first. */
+/**
+ * Whether a project is listed on the CV. Projects saved before the `cv`
+ * field existed follow their homepage setting.
+ */
+export function isOnCv(project: GithubProject): boolean {
+  return project.cv ?? project.frontPage;
+}
+
+/** Projects shown on the CV (see `isOnCv`), newest first. */
 export function cvProjects(projects: GithubProject[]): GithubProject[] {
   return sortProjectsByYear(
-    projects.filter((project) => project.frontPage),
+    projects.filter(isOnCv),
     "desc",
   );
 }

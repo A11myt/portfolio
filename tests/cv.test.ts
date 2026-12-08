@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectSkills, cvProjects, displayUrl } from "@/src/lib/cv";
+import { collectSkills, cvProjects, displayUrl, isOnCv } from "@/src/lib/cv";
 import type { GithubProject, Job } from "@/src/types/Types";
 
 const project = (over: Partial<GithubProject>): GithubProject => ({
@@ -47,5 +47,22 @@ describe("displayUrl", () => {
   it("drops protocol, www and trailing slashes", () => {
     expect(displayUrl("https://www.linkedin.com/in/someone/")).toBe("linkedin.com/in/someone");
     expect(displayUrl("http://github.com/A11myt")).toBe("github.com/A11myt");
+  });
+});
+
+describe("isOnCv", () => {
+  it("follows frontPage until the cv flag is set explicitly", () => {
+    expect(isOnCv(project({ frontPage: true }))).toBe(true);
+    expect(isOnCv(project({ frontPage: false }))).toBe(false);
+    expect(isOnCv(project({ frontPage: true, cv: false }))).toBe(false);
+    expect(isOnCv(project({ frontPage: false, cv: true }))).toBe(true);
+  });
+
+  it("cvProjects honours the explicit flag", () => {
+    const result = cvProjects([
+      project({ Name: "home only", cv: false }),
+      project({ Name: "cv only", frontPage: false, cv: true }),
+    ]);
+    expect(result.map((p) => p.Name)).toEqual(["cv only"]);
   });
 });

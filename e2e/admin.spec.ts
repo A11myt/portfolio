@@ -2,6 +2,7 @@ import { APIRequestContext, expect, Locator, Page, test } from "@playwright/test
 import jsQR from "jsqr";
 import experienceSeed from "../data/Experience.json";
 import projectsSeed from "../data/Projects.json";
+import profileSeed from "../data/Profile.json";
 import { totpCode, TOTP_STEP_SECONDS } from "../src/lib/totp";
 import { E2E_ADMIN_PASSWORD, FAKE_UPSTASH_URL } from "./env";
 import { trackConsoleErrors } from "./helpers";
@@ -54,6 +55,7 @@ test.afterAll(async ({ browser, request }) => {
   for (const [path, body] of [
     ["/api/admin/projects", projectsSeed],
     ["/api/admin/experience", experienceSeed],
+    ["/api/admin/profile", profileSeed],
   ] as const) {
     const res = await page.request.put(path, { data: body });
     expect(res.status(), `restore ${path}`).toBe(200);
@@ -192,6 +194,96 @@ test("saving projects updates the store and the public pages", async ({
   await expect(page.getByRole("cell", { name: "E2E Portfolio" })).toBeVisible();
   await page.goto("/");
   await expect(page.locator("#projects").getByText("E2E Portfolio")).toBeVisible();
+});
+
+test("the CV lists only the projects marked \"Show on CV\"", async ({ page }) => {
+  await login(page);
+  const cvLink = page.getByRole("link", { name: /View \/ print CV/ });
+  await expect(cvLink).toHaveAttribute("href", "/cv");
+
+  await page.goto("/admin/projects");
+  const name = await page.locator("#project-0-Name").inputValue();
+  // Old entries without the field follow "Show on homepage".
+  const onCv = page.getByRole("checkbox", { name: "Show on CV" }).first();
+  await expect(onCv).toBeChecked();
+  await onCv.uncheck();
+  await page.getByRole("button", { name: "Save All" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved.");
+
+  // Saving projects revalidates /cv; the homepage keeps the project.
+  await page.goto("/cv");
+  await expect(page.getByRole("heading", { level: 2, name: "Ausgewählte Projekte" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name, exact: true })).toHaveCount(0);
+  await page.goto("/");
+  await expect(page.locator("#projects").getByText(name, { exact: true })).toBeVisible();
+});
+
+test("editing the profile updates the homepage header, about text and links", async ({
+  page,
+  request,
+}) => {
+  await login(page);
+  await page.getByRole("link", { name: "Profile", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/profile$/);
+  await expect(page.locator("#profile-Name")).toHaveValue(profileSeed.Name);
+
+  // Rules are shared with the API: errors show at the field, nothing is sent.
+  await page.locator("#profile-Title-en").fill("");
+  // Leave the field first: its error text appears on blur and shifts the button.
+  await page.locator("#profile-Title-en").blur();
+  await page.getByRole("button", { name: "+ Add link" }).click();
+  const newLink = profileSeed.Socials.length;
+  await page.locator(`#profile-social-${newLink}-Platform`).selectOption("mastodon");
+  await page.locator(`#profile-social-${newLink}-Url`).fill("mastodon.social/@e2e");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Fix 2 fields before saving.");
+  await expect(page.getByText("Title (EN) is required.")).toBeVisible();
+  await expect(page.getByText("URL must start with http:// or https://.")).toBeVisible();
+  expect((await fakeStore(request))["content:profile"]).toBeUndefined();
+
+  await page.locator("#profile-Title-en").fill("E2E Engineer");
+  await page.locator(`#profile-social-${newLink}-Url`).fill(" https://mastodon.social/@e2e ");
+  await page.getByRole("button", { name: "Remove Instagram" }).click();
+  await page.locator("#profile-About-en").fill("First paragraph.\n\nSecond paragraph.");
+  await page.locator("#profile-Name").fill("  E2E Person ");
+  await expect(page.getByText("Unsaved changes")).toBeVisible();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved.");
+  await expect(page.locator("#profile-Name")).toHaveValue("E2E Person");
+  await expect(page.getByRole("link", { name: "View on site ↗" })).toHaveAttribute(
+    "href",
+    "/#about",
+  );
+
+  const stored = JSON.parse((await fakeStore(request))["content:profile"]);
+  expect(stored.Name).toBe("E2E Person");
+  expect(stored.Socials.map((l: { Platform: string }) => l.Platform)).toEqual([
+    "github",
+    "linkedin",
+    "mastodon",
+  ]);
+
+  await page.goto("/?lang=en");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("E2E Person");
+  await expect(page.getByRole("heading", { level: 2, name: "E2E Engineer" })).toBeVisible();
+  const about = page.locator("#about p");
+  await expect(about).toHaveText(["First paragraph.", "Second paragraph."]);
+  await expect(page.getByRole("link", { name: "Mastodon" })).toHaveAttribute(
+    "href",
+    "https://mastodon.social/@e2e",
+  );
+  await expect(page.getByRole("link", { name: "Instagram" })).toHaveCount(0);
+  await expect(page.locator("footer")).toContainText("E2E Person");
+
+  // The name is also in the titles/footers of the other public pages.
+  await page.goto("/projects?lang=en");
+  await expect(page.getByRole("link", { name: "Back to E2E Person" })).toBeVisible();
+  await expect(page).toHaveTitle("All Projects - E2E Person");
+  for (const path of ["/impressum", "/privacy", "/manifest"]) {
+    await page.goto(path);
+    await expect(page.locator("footer"), path).toContainText("© ");
+    await expect(page.locator("footer"), path).toContainText("E2E Person");
+  }
 });
 
 test("a new experience entry survives a reload", async ({ page }) => {
@@ -370,6 +462,7 @@ test.describe("dashboard: status and backup", () => {
     await expect(status).toContainText(
       `Projects: ${projectsSeed.length} entries, from the seed file data/Projects.json`,
     );
+    await expect(status).toContainText("Profile: from the seed file data/Profile.json");
 
     await page.goto("/admin/projects");
     await page.getByRole("button", { name: "Save All" }).click();
@@ -412,18 +505,22 @@ test.describe("dashboard: status and backup", () => {
     const backup = JSON.parse(
       (await (await download.createReadStream()).toArray()).join(""),
     );
-    expect(backup.version).toBe(1);
+    expect(backup.version).toBe(2);
     expect(backup.experience).toHaveLength(experienceSeed.length);
     expect(backup.projects).toHaveLength(projectsSeed.length);
+    expect(backup.profile).toEqual(profileSeed);
 
     backup.projects[0].Name = "Restored Portfolio";
+    backup.profile.Name = "Restored Person";
     backup.experience = backup.experience.slice(0, 2);
     await page.locator('input[type="file"]').setInputFiles({
       name: "edited.json",
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(backup)),
     });
-    await expect(page.getByText(/with 2 experience entries and \d+ projects/)).toBeVisible();
+    await expect(
+      page.getByText(/with 2 experience entries, \d+ projects and the profile\./),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Restore this backup" }).click();
     await expect(page.getByRole("region", { name: "Backup" }).getByRole("status")).toHaveText(
       "Backup restored. The public pages are updated.",
@@ -431,11 +528,17 @@ test.describe("dashboard: status and backup", () => {
 
     const store = await fakeStore(request);
     expect(JSON.parse(store["content:experience"])).toHaveLength(2);
+    expect(JSON.parse(store["content:profile"]).Name).toBe("Restored Person");
     await expect(page.getByRole("region", { name: "Status" })).toContainText(
       "Experience: 2 entries, from Redis",
     );
+    await expect(page.getByRole("region", { name: "Status" })).toContainText(
+      "Profile: from Redis",
+    );
     await page.goto("/projects");
     await expect(page.getByRole("cell", { name: "Restored Portfolio" })).toBeVisible();
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Restored Person");
   });
 
   test("CSP violations on public pages show up in the dashboard and can be cleared", async ({

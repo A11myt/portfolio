@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { getExperience, getProjects } from "@/src/lib/content";
+import { getExperience, getProfile, getProjects } from "@/src/lib/content";
 import {
   getSessionTokenFromCookieHeader,
   verifySessionToken,
@@ -24,14 +24,15 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
   const now = new Date();
-  const [experience, projects] = await Promise.all([
+  const [experience, projects, profile] = await Promise.all([
     getExperience(),
     getProjects(),
+    getProfile(),
   ]);
   res.setHeader("Cache-Control", "no-store");
   res.setHeader(
     "Content-Disposition",
     `attachment; filename="${backupFileName(now)}"`,
   );
-  return res.status(200).json(createBackup(experience, projects, now));
+  return res.status(200).json(createBackup(experience, projects, profile, now));
 }

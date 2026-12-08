@@ -5,6 +5,7 @@ import Link from "next/link";
 import Seo from "@/src/components/Seo";
 import LegalLinks from "@/src/components/Legal/LegalLinks";
 import { useLanguage } from "@/src/context/LanguageContext";
+import { getOwnerName } from "@/src/lib/content";
 import ReactMarkdown from "react-markdown";
 import { Components } from "react-markdown";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -53,12 +54,14 @@ const components: Components = {
   ),
 };
 
-export default function Manifest({ content }: { content: string }) {
+type ManifestProps = { content: string; ownerName: string };
+
+export default function Manifest({ content, ownerName }: ManifestProps) {
   const { language } = useLanguage();
   return (
     <div className="bg-grid overflow-auto w-full min-h-screen">
       <Seo
-        title="Manifest – Jason Johnson"
+        title={`Manifest – ${ownerName}`}
         description="Das Arch Ricing Manifest – Klarheit durch Kontrolle"
         path="/manifest"
       />
@@ -78,15 +81,19 @@ export default function Manifest({ content }: { content: string }) {
 
         <footer className="mt-16 pt-6 border-t border-[var(--color-border)] flex flex-col gap-2 text-xs text-[var(--color-text-tertiary)]">
           <LegalLinks lang={language} />
-          <span>© {new Date().getFullYear()} Jason Johnson. All Rights Reserved.</span>
+          <span>© {new Date().getFullYear()} {ownerName}. All Rights Reserved.</span>
         </footer>
       </main>
     </div>
   );
 }
 
-export const getStaticProps: GetStaticProps = async () => {
+export const getStaticProps: GetStaticProps<ManifestProps> = async () => {
   const filePath = path.join(process.cwd(), "data", "arch_ricing_manifest_v2.md");
   const content = fs.readFileSync(filePath, "utf-8");
-  return { props: { content } };
+  return {
+    props: { content, ownerName: await getOwnerName() },
+    // Profile saves revalidate on demand; this is only the safety net.
+    revalidate: 3600,
+  };
 };

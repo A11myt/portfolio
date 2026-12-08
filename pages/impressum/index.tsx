@@ -1,22 +1,26 @@
 import Seo from "@/src/components/Seo";
 import LegalPageLayout from "@/src/components/Legal/LegalPageLayout";
 import Placeholder from "@/src/components/Legal/Placeholder";
+import { GetStaticProps } from "next";
 import { useLanguage } from "@/src/context/LanguageContext";
+import { getOwnerName } from "@/src/lib/content";
+
+type LegalProps = { ownerName: string };
 
 // TODO(Jason): Replace every <Placeholder> with the final legal text, then
 // drop `noindex` below (see TODO-Jason.md).
-export default function Impressum() {
+export default function Impressum({ ownerName }: LegalProps) {
   const { language } = useLanguage();
 
   return (
     <>
       <Seo
-        title={language === "de" ? "Impressum – Jason Johnson" : "Legal Notice – Jason Johnson"}
+        title={language === "de" ? `Impressum – ${ownerName}` : `Legal Notice – ${ownerName}`}
         description="Impressum / Legal Notice"
         path="/impressum"
         noindex
       />
-      <LegalPageLayout title={language === "de" ? "Impressum" : "Legal Notice"}>
+      <LegalPageLayout title={language === "de" ? "Impressum" : "Legal Notice"} ownerName={ownerName}>
         {language === "de" ? <De /> : <En />}
       </LegalPageLayout>
     </>
@@ -88,3 +92,9 @@ function En() {
     </>
   );
 }
+
+export const getStaticProps: GetStaticProps<LegalProps> = async () => ({
+  props: { ownerName: await getOwnerName() },
+  // Profile saves revalidate on demand; this is only the safety net.
+  revalidate: 3600,
+});

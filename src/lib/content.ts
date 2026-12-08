@@ -1,10 +1,14 @@
 import { getRedis } from "@/src/lib/redis";
 import experienceSeed from "@/data/Experience.json";
 import projectsSeed from "@/data/Projects.json";
-import { Job, GithubProject } from "@/src/types/Types";
+import profileSeed from "@/data/Profile.json";
+import { Job, GithubProject, Profile } from "@/src/types/Types";
 
 const EXPERIENCE_KEY = "content:experience";
 const PROJECTS_KEY = "content:projects";
+const PROFILE_KEY = "content:profile";
+
+export const PROFILE_SEED = profileSeed as Profile;
 
 // Falls back to the bundled data/*.json seed whenever Redis is unset,
 // unreachable, or simply hasn't been written to yet — the site must keep
@@ -51,6 +55,32 @@ export async function saveProjects(projects: GithubProject[]): Promise<void> {
   await redis.set(PROJECTS_KEY, projects);
 }
 
+export async function getProfile(): Promise<Profile> {
+  const redis = getRedis();
+  if (!redis) return PROFILE_SEED;
+  try {
+    const stored = await redis.get<Profile>(PROFILE_KEY);
+    return stored ?? PROFILE_SEED;
+  } catch {
+    return PROFILE_SEED;
+  }
+}
+
+/** Just the owner's name, for page titles and footers. */
+export async function getOwnerName(): Promise<string> {
+  return (await getProfile()).Name;
+}
+
+export async function saveProfile(profile: Profile): Promise<void> {
+  const redis = getRedis();
+  if (!redis) {
+    throw new Error(
+      "REDIS_REST_URL / REDIS_REST_TOKEN are not configured — cannot persist content.",
+    );
+  }
+  await redis.set(PROFILE_KEY, profile);
+}
+
 export type ContentSource = "redis" | "seed";
 
 export type ContentStatus = {
@@ -58,6 +88,7 @@ export type ContentStatus = {
   redis: "connected" | "not-configured" | "unreachable";
   experience: { source: ContentSource; count: number };
   projects: { source: ContentSource; count: number };
+  profile: { source: ContentSource };
 };
 
 /**
@@ -70,13 +101,15 @@ export async function getContentStatus(): Promise<ContentStatus> {
     redis,
     experience: { source: "seed", count: (experienceSeed as Job[]).length },
     projects: { source: "seed", count: (projectsSeed as GithubProject[]).length },
+    profile: { source: "seed" },
   });
   const redis = getRedis();
   if (!redis) return seedStatus("not-configured");
   try {
-    const [jobs, projects] = await Promise.all([
+    const [jobs, projects, profile] = await Promise.all([
       redis.get<Job[]>(EXPERIENCE_KEY),
       redis.get<GithubProject[]>(PROJECTS_KEY),
+      redis.get<Profile>(PROFILE_KEY),
     ]);
     const seed = seedStatus("connected");
     return {
@@ -87,6 +120,7 @@ export async function getContentStatus(): Promise<ContentStatus> {
       projects: projects
         ? { source: "redis", count: projects.length }
         : seed.projects,
+      profile: { source: profile ? "redis" : "seed" },
     };
   } catch {
     return seedStatus("unreachable");

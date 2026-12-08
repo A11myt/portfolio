@@ -14,6 +14,8 @@ vi.mock("@/src/lib/content", () => ({
   saveExperience: vi.fn(async () => {}),
   getProjects: vi.fn(async () => [{ Name: "Seed" }]),
   saveProjects: vi.fn(async () => {}),
+  getProfile: vi.fn(async () => ({ Name: "Seed" })),
+  saveProfile: vi.fn(async () => {}),
 }));
 
 import * as content from "@/src/lib/content";
@@ -24,6 +26,8 @@ import loginHandler, { LOGIN_RATE_LIMIT } from "@/pages/api/admin/login";
 import { resetMemoryRateLimit } from "@/src/lib/rateLimit";
 import statusHandler from "@/pages/api/admin/status";
 import backupHandler from "@/pages/api/admin/backup";
+import profileHandler from "@/pages/api/admin/profile";
+import profileSeed from "@/data/Profile.json";
 
 let sessionCookie: string;
 
@@ -57,13 +61,13 @@ beforeEach(() => {
 });
 
 describe.each([
-  ["experience", experienceHandler, content.saveExperience, validJob, ["/"]],
+  ["experience", experienceHandler, content.saveExperience, validJob, ["/", "/cv"]],
   [
     "projects",
     projectsHandler,
     content.saveProjects,
     validProject,
-    ["/", "/projects"],
+    ["/", "/projects", "/cv"],
   ],
 ] as const)("/api/admin/%s", (_name, handler, save, item, paths) => {
   it("401s without a session, before reading or writing anything", async () => {
@@ -261,7 +265,7 @@ describe("/api/admin/status and /api/admin/backup", () => {
     expect(res.headers["cache-control"]).toBe("no-store");
   });
 
-  it("backup is a dated attachment with both lists", async () => {
+  it("backup is a dated attachment with both lists and the profile", async () => {
     const res = mockResponse();
     await backupHandler(mockRequest({ method: "GET", cookie: sessionCookie }), res);
     expect(res.statusCode).toBe(200);
@@ -269,9 +273,91 @@ describe("/api/admin/status and /api/admin/backup", () => {
       /^attachment; filename="portfolio-content-\d{4}-\d{2}-\d{2}\.json"$/,
     );
     expect(res.body).toMatchObject({
-      version: 1,
+      version: 2,
       experience: [{ Company: "Seed" }],
       projects: [{ Name: "Seed" }],
+      profile: { Name: "Seed" },
     });
+  });
+});
+
+describe("/api/admin/profile", () => {
+  it("401s without a session", async () => {
+    for (const method of ["GET", "PUT"]) {
+      const res = mockResponse();
+      await profileHandler(mockRequest({ method, body: profileSeed }), res);
+      expect(res.statusCode).toBe(401);
+    }
+    expect(content.getProfile).not.toHaveBeenCalled();
+    expect(content.saveProfile).not.toHaveBeenCalled();
+  });
+
+  it("returns the current profile", async () => {
+    const res = mockResponse();
+    await profileHandler(mockRequest({ cookie: sessionCookie }), res);
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toEqual({ Name: "Seed" });
+  });
+
+  it("saves the normalized profile and revalidates every page showing it", async () => {
+    const res = mockResponse();
+    await profileHandler(
+      mockRequest({
+        method: "PUT",
+        cookie: sessionCookie,
+        body: { ...profileSeed, Name: "  New Name ", Socials: [] },
+      }),
+      res,
+    );
+    expect(res.statusCode).toBe(200);
+    expect(content.saveProfile).toHaveBeenCalledWith({
+      ...profileSeed,
+      Name: "New Name",
+      Socials: [],
+    });
+    expect(res.revalidated).toEqual(["/", "/projects", "/manifest", "/impressum", "/privacy", "/cv"]);
+  });
+
+  it("rejects malformed payloads and rule violations", async () => {
+    let res = mockResponse();
+    await profileHandler(
+      mockRequest({ method: "PUT", cookie: sessionCookie, body: [profileSeed] }),
+      res,
+    );
+    expect(res.statusCode).toBe(400);
+
+    res = mockResponse();
+    await profileHandler(
+      mockRequest({
+        method: "PUT",
+        cookie: sessionCookie,
+        body: {
+          ...profileSeed,
+          Name: "",
+          Socials: [{ Platform: "github", Url: "ftp://x" }],
+        },
+      }),
+      res,
+    );
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toEqual({
+      error: "Some fields are invalid",
+      fieldErrors: [
+        {
+          index: 0,
+          errors: {
+            Name: "Name is required.",
+            "Socials.0.Url": "URL must start with http:// or https://.",
+          },
+        },
+      ],
+    });
+    expect(content.saveProfile).not.toHaveBeenCalled();
+  });
+
+  it("405s other methods", async () => {
+    const res = mockResponse();
+    await profileHandler(mockRequest({ method: "DELETE", cookie: sessionCookie }), res);
+    expect(res.statusCode).toBe(405);
   });
 });

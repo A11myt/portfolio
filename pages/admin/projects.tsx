@@ -9,6 +9,7 @@ import EntryCard, {
 } from "@/src/components/Admin/EntryCard";
 import { useAdminCollection } from "@/src/components/Admin/useAdminCollection";
 import { validateProject } from "@/src/lib/contentRules";
+import { isOnCv } from "@/src/lib/cv";
 import { normalizeProjects } from "@/src/lib/validation";
 import { GithubProject } from "@/src/types/Types";
 
@@ -21,6 +22,7 @@ const blankProject = (): GithubProject => ({
   BuiltWith: [],
   Link: "",
   frontPage: false,
+  cv: false,
 });
 
 export default function AdminProjects() {
@@ -137,7 +139,7 @@ export default function AdminProjects() {
                 id={`project-${index}-Description-de`}
                 label="Description (DE)"
                 multiline
-                required={project.frontPage}
+                required={project.frontPage || isOnCv(project)}
                 value={project.Description.de}
                 onChange={(de) =>
                   update(index, { Description: { ...project.Description, de } })
@@ -149,7 +151,7 @@ export default function AdminProjects() {
                 id={`project-${index}-Description-en`}
                 label="Description (EN)"
                 multiline
-                required={project.frontPage}
+                required={project.frontPage || isOnCv(project)}
                 value={project.Description.en}
                 onChange={(en) =>
                   update(index, { Description: { ...project.Description, en } })
@@ -182,6 +184,14 @@ export default function AdminProjects() {
                   }
                 />
                 Show on homepage
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={isOnCv(project)}
+                  onChange={(e) => update(index, { cv: e.target.checked })}
+                />
+                Show on CV
               </label>
             </EntryCard>
           ))}

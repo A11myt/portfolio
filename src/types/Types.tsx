@@ -7,6 +7,8 @@ export type GithubProject = {
   BuiltWith: string[];
   Link: string;
   frontPage: boolean;
+  /** Listed on the printable CV (/cv). Unset: follows `frontPage`. */
+  cv?: boolean;
 };
 
 export type Language = "de" | "en";
@@ -19,4 +21,31 @@ export type Job = {
   Description: { de: string; en: string };
   Stack: string[];
   EmployeeReferences?: string;
+};
+
+/** Platforms the homepage has an icon for (see `SocialIcon`). */
+export const SOCIAL_PLATFORMS = [
+  "github",
+  "linkedin",
+  "instagram",
+  "xing",
+  "x",
+  "mastodon",
+  "website",
+] as const;
+
+export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number];
+
+export type SocialLink = { Platform: SocialPlatform; Url: string };
+
+/**
+ * The owner's profile shown in the homepage sidebar, the "About" section and
+ * the structured data. `About` holds paragraphs separated by a blank line.
+ */
+export type Profile = {
+  Name: string;
+  Title: { de: string; en: string };
+  Tagline: { de: string; en: string };
+  About: { de: string; en: string };
+  Socials: SocialLink[];
 };

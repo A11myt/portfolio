@@ -1,4 +1,5 @@
-import { GithubProject, Job } from "@/src/types/Types";
+import { isOnCv } from "@/src/lib/cv";
+import { GithubProject, Job, Profile } from "@/src/types/Types";
 
 /**
  * Content rules shared by the admin forms (errors shown at the field) and the
@@ -44,9 +45,9 @@ export function validateProject(project: GithubProject): FieldErrors {
   if (image !== "" && !image.startsWith("/") && !HTTP_URL.test(image))
     errors.Image = "Image must be a path starting with / or an http(s) URL.";
 
-  // Several older projects have no text yet; they may stay off the homepage,
-  // but anything shown on the homepage needs both languages.
-  if (project.frontPage) checkDescription(errors, project.Description);
+  // Several older projects have no text yet; they may stay off the homepage
+  // and the CV, but anything shown there needs both languages.
+  if (project.frontPage || isOnCv(project)) checkDescription(errors, project.Description);
   return errors;
 }
 
@@ -59,6 +60,33 @@ export function validateJob(job: Job): FieldErrors {
   const reference = job.EmployeeReferences?.trim() ?? "";
   if (reference !== "" && !reference.startsWith("/"))
     errors.EmployeeReferences = "Path must start with /, e.g. /documents/x.pdf.";
+  return errors;
+}
+
+/**
+ * Profile rules. Keys: `Name`, `Title.de`, …, `About.en`, and
+ * `Socials.<i>.Url` for the social links (index within `Socials`).
+ */
+export function validateProfile(profile: Profile): FieldErrors {
+  const errors: FieldErrors = {};
+  if (isBlank(profile.Name)) errors.Name = "Name is required.";
+  for (const field of ["Title", "About"] as const) {
+    for (const lang of ["de", "en"] as const) {
+      if (isBlank(profile[field][lang]))
+        errors[`${field}.${lang}`] = `${field} (${lang.toUpperCase()}) is required.`;
+    }
+  }
+  const seen = new Set<string>();
+  profile.Socials.forEach((link, index) => {
+    const url = link.Url.trim();
+    const key = `Socials.${index}.Url`;
+    if (url === "") errors[key] = "URL is required (or remove the link).";
+    else if (!HTTP_URL.test(url))
+      errors[key] = "URL must start with http:// or https://.";
+    else if (seen.has(link.Platform))
+      errors[key] = "This platform is already listed.";
+    seen.add(link.Platform);
+  });
   return errors;
 }
 

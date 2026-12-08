@@ -1,5 +1,9 @@
 /** Turns a failed admin `PUT` response into a short message for the save bar. */
-export async function saveErrorMessage(res: Response): Promise<string> {
+export async function saveErrorMessage(
+  res: Response,
+  /** Single-document editors (Profile) leave out the "entry n" part. */
+  { single = false }: { single?: boolean } = {},
+): Promise<string> {
   if (res.status === 401)
     return "Session expired: log in again in a new tab (/admin/login), then click Save All - your edits stay here.";
   try {
@@ -10,7 +14,9 @@ export async function saveErrorMessage(res: Response): Promise<string> {
     if (body.fieldErrors?.length) {
       const first = body.fieldErrors[0];
       const [field, text] = Object.entries(first.errors)[0];
-      return `Not saved: entry ${first.index + 1}, ${field}: ${text}`;
+      return single
+        ? `Not saved: ${field}: ${text}`
+        : `Not saved: entry ${first.index + 1}, ${field}: ${text}`;
     }
     if (body.error) return `Not saved (HTTP ${res.status}): ${body.error}.`;
   } catch {

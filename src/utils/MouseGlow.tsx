@@ -27,6 +27,7 @@ export default function MouseGlow() {
   return (
     <div
       ref={overlayRef}
+      className="print:hidden"
       style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 1 }}
     />
   );

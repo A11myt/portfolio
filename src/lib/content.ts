@@ -66,6 +66,14 @@ export async function getProfile(): Promise<Profile> {
   }
 }
 
+/** Public pages whose static HTML shows profile data (name in title/footer). */
+export const PROFILE_PAGES = ["/", "/projects", "/manifest", "/impressum", "/privacy"];
+
+/** Just the owner's name, for page titles and footers. */
+export async function getOwnerName(): Promise<string> {
+  return (await getProfile()).Name;
+}
+
 export async function saveProfile(profile: Profile): Promise<void> {
   const redis = getRedis();
   if (!redis) {

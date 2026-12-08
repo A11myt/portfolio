@@ -9,15 +9,16 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import ThemeToggle from '@/src/components/ThemeToggle';
 import LanguageToggle from '@/src/components/LanguageToggle';
 import { useLanguage } from '@/src/context/LanguageContext';
-import { getProjects } from '@/src/lib/content';
+import { getOwnerName, getProjects } from '@/src/lib/content';
 import Seo from '@/src/components/Seo';
 import LegalLinks from '@/src/components/Legal/LegalLinks';
 
 type IndexProps = {
   projects: GithubProject[];
+  ownerName: string;
 };
 
-export default function Index({ projects: repos }: IndexProps) {
+export default function Index({ projects: repos, ownerName }: IndexProps) {
   const { language } = useLanguage();
   const labels = language == 'de' ? labelStore.de : labelStore.en;
 
@@ -35,8 +36,8 @@ export default function Index({ projects: repos }: IndexProps) {
   return (
     <div className={`bg-grid `} style={{ width: '100%', height: '100vh' }}>
       <Seo
-        title="All Projects - Jason Johnson"
-        description="This page shows all the projects that Jason Johnson has worked on."
+        title={`All Projects - ${ownerName}`}
+        description={`This page shows all the projects that ${ownerName} has worked on.`}
         path="/projects"
       />
       <div>
@@ -44,7 +45,7 @@ export default function Index({ projects: repos }: IndexProps) {
           <div className="flex flex-col pt-2 space-y-6">
             <Link href={`/?lang=${language}`}>
               <FontAwesomeIcon icon={faArrowLeft} className="group w-5 hover" />
-              {labels[0]}
+              {labels[0]} {ownerName}
             </Link>
             <h2 className="text-5xl h-auto font-extrabold leading-4">{labels[1]}</h2>
             <div className="overflow-x-auto pt-6 w-full">
@@ -115,7 +116,7 @@ export default function Index({ projects: repos }: IndexProps) {
 
 const labelStore = {
   de: [
-    'Zurück zu Jason Johnson',
+    'Zurück zu',
     'Alle Projekte',
     'Jahr',
     'Projekt',
@@ -123,13 +124,13 @@ const labelStore = {
     'Gebaut mit',
     'Link',
   ],
-  en: ['Back to Jason Johnson', 'All Projects', 'Year', 'Project', 'Made at', 'Built with', 'Link'],
+  en: ['Back to', 'All Projects', 'Year', 'Project', 'Made at', 'Built with', 'Link'],
 };
 
 export const getStaticProps: GetStaticProps<IndexProps> = async () => {
-  const projects = await getProjects();
+  const [projects, ownerName] = await Promise.all([getProjects(), getOwnerName()]);
   return {
-    props: { projects },
+    props: { projects, ownerName },
     // Safety-net fallback; admin saves trigger on-demand revalidation instead.
     revalidate: 3600,
   };

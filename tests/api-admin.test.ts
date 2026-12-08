@@ -15,6 +15,7 @@ vi.mock("@/src/lib/content", () => ({
   getProjects: vi.fn(async () => [{ Name: "Seed" }]),
   saveProjects: vi.fn(async () => {}),
   getProfile: vi.fn(async () => ({ Name: "Seed" })),
+  PROFILE_PAGES: ["/", "/projects", "/manifest", "/impressum", "/privacy"],
   saveProfile: vi.fn(async () => {}),
 }));
 
@@ -299,7 +300,7 @@ describe("/api/admin/profile", () => {
     expect(res.body).toEqual({ Name: "Seed" });
   });
 
-  it("saves the normalized profile and revalidates /", async () => {
+  it("saves the normalized profile and revalidates every page showing it", async () => {
     const res = mockResponse();
     await profileHandler(
       mockRequest({
@@ -315,7 +316,7 @@ describe("/api/admin/profile", () => {
       Name: "New Name",
       Socials: [],
     });
-    expect(res.revalidated).toEqual(["/"]);
+    expect(res.revalidated).toEqual(["/", "/projects", "/manifest", "/impressum", "/privacy"]);
   });
 
   it("rejects malformed payloads and rule violations", async () => {

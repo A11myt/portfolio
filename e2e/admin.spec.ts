@@ -252,6 +252,16 @@ test("editing the profile updates the homepage header, about text and links", as
   );
   await expect(page.getByRole("link", { name: "Instagram" })).toHaveCount(0);
   await expect(page.locator("footer")).toContainText("E2E Person");
+
+  // The name is also in the titles/footers of the other public pages.
+  await page.goto("/projects?lang=en");
+  await expect(page.getByRole("link", { name: "Back to E2E Person" })).toBeVisible();
+  await expect(page).toHaveTitle("All Projects - E2E Person");
+  for (const path of ["/impressum", "/privacy", "/manifest"]) {
+    await page.goto(path);
+    await expect(page.locator("footer"), path).toContainText("© ");
+    await expect(page.locator("footer"), path).toContainText("E2E Person");
+  }
 });
 
 test("a new experience entry survives a reload", async ({ page }) => {

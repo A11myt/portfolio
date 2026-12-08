@@ -15,9 +15,12 @@ const labelStore = {
 /** Shared chrome for /impressum and /privacy: back link, toggles, footer. */
 export default function LegalPageLayout({
   title,
+  ownerName,
   children,
 }: {
   title: string;
+  /** From the profile (getStaticProps), shown in the footer. */
+  ownerName: string;
   children: ReactNode;
 }) {
   const { language } = useLanguage();
@@ -43,7 +46,7 @@ export default function LegalPageLayout({
 
         <footer className="mt-16 pt-6 border-t border-[var(--color-border)] flex flex-col gap-2 text-xs text-[var(--color-text-secondary)]">
           <LegalLinks lang={language} />
-          <span>© {new Date().getFullYear()} Jason Johnson. All Rights Reserved.</span>
+          <span>© {new Date().getFullYear()} {ownerName}. All Rights Reserved.</span>
         </footer>
 
         <div className="z-10 fixed right-4 top-4 flex items-center gap-4">

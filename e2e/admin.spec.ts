@@ -430,6 +430,7 @@ test.describe("dashboard: status and backup", () => {
     await expect(status).toContainText(
       `Projects: ${projectsSeed.length} entries, from the seed file data/Projects.json`,
     );
+    await expect(status).toContainText("Profile: from the seed file data/Profile.json");
 
     await page.goto("/admin/projects");
     await page.getByRole("button", { name: "Save All" }).click();
@@ -472,18 +473,22 @@ test.describe("dashboard: status and backup", () => {
     const backup = JSON.parse(
       (await (await download.createReadStream()).toArray()).join(""),
     );
-    expect(backup.version).toBe(1);
+    expect(backup.version).toBe(2);
     expect(backup.experience).toHaveLength(experienceSeed.length);
     expect(backup.projects).toHaveLength(projectsSeed.length);
+    expect(backup.profile).toEqual(profileSeed);
 
     backup.projects[0].Name = "Restored Portfolio";
+    backup.profile.Name = "Restored Person";
     backup.experience = backup.experience.slice(0, 2);
     await page.locator('input[type="file"]').setInputFiles({
       name: "edited.json",
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(backup)),
     });
-    await expect(page.getByText(/with 2 experience entries and \d+ projects/)).toBeVisible();
+    await expect(
+      page.getByText(/with 2 experience entries, \d+ projects and the profile\./),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Restore this backup" }).click();
     await expect(page.getByRole("region", { name: "Backup" }).getByRole("status")).toHaveText(
       "Backup restored. The public pages are updated.",
@@ -491,11 +496,17 @@ test.describe("dashboard: status and backup", () => {
 
     const store = await fakeStore(request);
     expect(JSON.parse(store["content:experience"])).toHaveLength(2);
+    expect(JSON.parse(store["content:profile"]).Name).toBe("Restored Person");
     await expect(page.getByRole("region", { name: "Status" })).toContainText(
       "Experience: 2 entries, from Redis",
     );
+    await expect(page.getByRole("region", { name: "Status" })).toContainText(
+      "Profile: from Redis",
+    );
     await page.goto("/projects");
     await expect(page.getByRole("cell", { name: "Restored Portfolio" })).toBeVisible();
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Restored Person");
   });
 
   test("CSP violations on public pages show up in the dashboard and can be cleared", async ({

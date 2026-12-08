@@ -265,7 +265,7 @@ describe("/api/admin/status and /api/admin/backup", () => {
     expect(res.headers["cache-control"]).toBe("no-store");
   });
 
-  it("backup is a dated attachment with both lists", async () => {
+  it("backup is a dated attachment with both lists and the profile", async () => {
     const res = mockResponse();
     await backupHandler(mockRequest({ method: "GET", cookie: sessionCookie }), res);
     expect(res.statusCode).toBe(200);
@@ -273,9 +273,10 @@ describe("/api/admin/status and /api/admin/backup", () => {
       /^attachment; filename="portfolio-content-\d{4}-\d{2}-\d{2}\.json"$/,
     );
     expect(res.body).toMatchObject({
-      version: 1,
+      version: 2,
       experience: [{ Company: "Seed" }],
       projects: [{ Name: "Seed" }],
+      profile: { Name: "Seed" },
     });
   });
 });

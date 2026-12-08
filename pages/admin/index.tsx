@@ -6,7 +6,7 @@ import CspReports from "@/src/components/Admin/CspReports";
 import PasswordForm from "@/src/components/Admin/PasswordForm";
 import TwoFactorForm from "@/src/components/Admin/TwoFactorForm";
 import { saveErrorMessage } from "@/src/components/Admin/saveErrorMessage";
-import { ContentBackup, parseBackup } from "@/src/lib/backup";
+import { ParsedBackup, parseBackup } from "@/src/lib/backup";
 import type { ContentStatus } from "@/src/lib/content";
 import type { AdminStatus } from "@/pages/api/admin/status";
 
@@ -28,13 +28,14 @@ function SourceLine({
   seedFile,
 }: {
   label: string;
-  info: ContentStatus["experience"];
+  info: { source: ContentStatus["profile"]["source"]; count?: number };
   seedFile: string;
 }) {
   return (
     <li>
-      <span className="font-semibold">{label}:</span> {info.count}{" "}
-      {info.count === 1 ? "entry" : "entries"},{" "}
+      <span className="font-semibold">{label}:</span>{" "}
+      {info.count !== undefined &&
+        `${info.count} ${info.count === 1 ? "entry" : "entries"}, `}
       {info.source === "redis" ? (
         "from Redis"
       ) : (
@@ -88,7 +89,7 @@ export default function AdminDashboard() {
       : undefined;
   const [status, setStatus] = useState<AdminStatus | null>(null);
   const [statusError, setStatusError] = useState(false);
-  const [pending, setPending] = useState<ContentBackup | null>(null);
+  const [pending, setPending] = useState<ParsedBackup | null>(null);
   const [restoreMessage, setRestoreMessage] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(false);
 
@@ -125,10 +126,12 @@ export default function AdminDashboard() {
     if (!pending) return;
     setRestoring(true);
     setRestoreMessage(null);
-    const steps = [
+    const steps: [string, string, unknown][] = [
       ["Experience", "/api/admin/experience", pending.experience],
       ["Projects", "/api/admin/projects", pending.projects],
-    ] as const;
+    ];
+    // Version 1 backups have no profile: it stays as it is.
+    if (pending.profile) steps.push(["Profile", "/api/admin/profile", pending.profile]);
     const done: string[] = [];
     try {
       for (const [label, endpoint, body] of steps) {
@@ -197,6 +200,11 @@ export default function AdminDashboard() {
               </p>
               <ul className="flex flex-col gap-1 text-sm text-[var(--color-text-secondary)]">
                 <SourceLine
+                  label="Profile"
+                  info={status.profile}
+                  seedFile="data/Profile.json"
+                />
+                <SourceLine
                   label="Experience"
                   info={status.experience}
                   seedFile="data/Experience.json"
@@ -261,9 +269,10 @@ export default function AdminDashboard() {
             Backup
           </h2>
           <p className="text-sm text-[var(--color-text-secondary)]">
-            Download all Experience and Projects content as one JSON file, or
-            restore such a file. A restore replaces both lists completely and
-            goes through the same checks as &quot;Save All&quot;.
+            Download the profile and all Experience and Projects content as
+            one JSON file, or restore such a file. A restore replaces them
+            completely and goes through the same checks as saving in the
+            editors.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <a href="/api/admin/backup" download className={button}>
@@ -288,9 +297,12 @@ export default function AdminDashboard() {
                 {pending.exportedAt
                   ? ` from ${new Date(pending.exportedAt).toLocaleString()}`
                   : ""}{" "}
-                with {pending.experience.length} experience entries and{" "}
-                {pending.projects.length} projects. Restoring replaces the
-                current content
+                with {pending.experience.length} experience entries,{" "}
+                {pending.projects.length} projects and{" "}
+                {pending.profile
+                  ? "the profile"
+                  : "no profile (older format - the current profile stays)"}
+                . Restoring replaces the current content
                 {status
                   ? ` (${status.experience.count} experience entries, ${status.projects.count} projects)`
                   : ""}

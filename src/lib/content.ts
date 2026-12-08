@@ -83,6 +83,7 @@ export type ContentStatus = {
   redis: "connected" | "not-configured" | "unreachable";
   experience: { source: ContentSource; count: number };
   projects: { source: ContentSource; count: number };
+  profile: { source: ContentSource };
 };
 
 /**
@@ -95,13 +96,15 @@ export async function getContentStatus(): Promise<ContentStatus> {
     redis,
     experience: { source: "seed", count: (experienceSeed as Job[]).length },
     projects: { source: "seed", count: (projectsSeed as GithubProject[]).length },
+    profile: { source: "seed" },
   });
   const redis = getRedis();
   if (!redis) return seedStatus("not-configured");
   try {
-    const [jobs, projects] = await Promise.all([
+    const [jobs, projects, profile] = await Promise.all([
       redis.get<Job[]>(EXPERIENCE_KEY),
       redis.get<GithubProject[]>(PROJECTS_KEY),
+      redis.get<Profile>(PROFILE_KEY),
     ]);
     const seed = seedStatus("connected");
     return {
@@ -112,6 +115,7 @@ export async function getContentStatus(): Promise<ContentStatus> {
       projects: projects
         ? { source: "redis", count: projects.length }
         : seed.projects,
+      profile: { source: profile ? "redis" : "seed" },
     };
   } catch {
     return seedStatus("unreachable");

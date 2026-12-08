@@ -23,6 +23,24 @@ export type Job = {
   EmployeeReferences?: string;
 };
 
+/**
+ * One entry of the education list (degree, apprenticeship, school, course),
+ * shown on the homepage and the CV. `Period` is free text like
+ * `Job.Belonging` ("2018 - 2021"). `Description` may be empty in both
+ * languages; `Link`/`Certificate` are optional ("" = none).
+ */
+export type Education = {
+  Institution: string;
+  Degree: { de: string; en: string };
+  Period: string;
+  Location: string;
+  Description: { de: string; en: string };
+  /** Website of the institution / programme (http/https). */
+  Link: string;
+  /** Root-relative path to a certificate PDF, e.g. /documents/x.pdf. */
+  Certificate: string;
+};
+
 /** Platforms the homepage has an icon for (see `SocialIcon`). */
 export const SOCIAL_PLATFORMS = [
   "github",

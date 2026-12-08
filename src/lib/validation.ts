@@ -1,4 +1,5 @@
 import {
+  Education,
   GithubProject,
   Job,
   Profile,
@@ -46,6 +47,23 @@ export function isValidProjects(value: unknown): value is GithubProject[] {
       typeof project.Link === "string" &&
       typeof project.frontPage === "boolean" &&
       (project.cv === undefined || typeof project.cv === "boolean")
+    );
+  });
+}
+
+export function isValidEducation(value: unknown): value is Education[] {
+  if (!Array.isArray(value)) return false;
+  return value.every((item) => {
+    const entry = item as Partial<Education> | null;
+    return (
+      !!entry &&
+      typeof entry.Institution === "string" &&
+      isBilingual(entry.Degree) &&
+      typeof entry.Period === "string" &&
+      typeof entry.Location === "string" &&
+      isBilingual(entry.Description) &&
+      typeof entry.Link === "string" &&
+      typeof entry.Certificate === "string"
     );
   });
 }
@@ -111,6 +129,22 @@ const trimBoth = (value: { de: string; en: string }) => ({
   de: value.de.trim(),
   en: value.en.trim(),
 });
+
+/**
+ * Trims every field (descriptions only at the outer edges) and drops unknown
+ * extra keys, so what is stored matches the `Education` type exactly.
+ */
+export function normalizeEducation(entries: Education[]): Education[] {
+  return entries.map((entry) => ({
+    Institution: entry.Institution.trim(),
+    Degree: trimBoth(entry.Degree),
+    Period: entry.Period.trim(),
+    Location: entry.Location.trim(),
+    Description: trimBoth(entry.Description),
+    Link: entry.Link.trim(),
+    Certificate: entry.Certificate.trim(),
+  }));
+}
 
 /**
  * Trims the single-line fields and drops social links whose URL was left

@@ -9,6 +9,9 @@ export const PROFILE_PAGES = ["/", "/projects", "/manifest", "/impressum", "/pri
 /** Public pages that render the experience list. */
 export const EXPERIENCE_PAGES = ["/", CV_PATH];
 
+/** Public pages that render the education list. */
+export const EDUCATION_PAGES = ["/", CV_PATH];
+
 /** Public pages that render projects. */
 export const PROJECTS_PAGES = ["/", "/projects", CV_PATH];
 

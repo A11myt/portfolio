@@ -1,5 +1,5 @@
 import { isOnCv } from "@/src/lib/cv";
-import { GithubProject, Job, Profile } from "@/src/types/Types";
+import { Education, GithubProject, Job, Profile } from "@/src/types/Types";
 
 /**
  * Content rules shared by the admin forms (errors shown at the field) and the
@@ -60,6 +60,30 @@ export function validateJob(job: Job): FieldErrors {
   const reference = job.EmployeeReferences?.trim() ?? "";
   if (reference !== "" && !reference.startsWith("/"))
     errors.EmployeeReferences = "Path must start with /, e.g. /documents/x.pdf.";
+  return errors;
+}
+
+/**
+ * Education rules. Keys: `Institution`, `Degree.de`/`Degree.en`, `Period`,
+ * `Description.de`/`Description.en`, `Link`, `Certificate`. The description
+ * is optional, but once one language has text the other one is required too
+ * (the site shows the entry in both languages).
+ */
+export function validateEducation(entry: Education): FieldErrors {
+  const errors: FieldErrors = {};
+  if (isBlank(entry.Institution)) errors.Institution = "Institution is required.";
+  if (isBlank(entry.Degree.de)) errors["Degree.de"] = "German degree / title is required.";
+  if (isBlank(entry.Degree.en)) errors["Degree.en"] = "English degree / title is required.";
+  if (isBlank(entry.Period)) errors.Period = "Period is required.";
+  if (!isBlank(entry.Description.de) || !isBlank(entry.Description.en))
+    checkDescription(errors, entry.Description);
+
+  const link = entry.Link.trim();
+  if (link !== "" && !HTTP_URL.test(link))
+    errors.Link = "Link must start with http:// or https://.";
+  const certificate = entry.Certificate.trim();
+  if (certificate !== "" && !certificate.startsWith("/"))
+    errors.Certificate = "Path must start with /, e.g. /documents/x.pdf.";
   return errors;
 }
 

@@ -1,5 +1,6 @@
 import { expect, Page, test } from "@playwright/test";
 import { waitForHydration } from "./helpers";
+import { E2E_ADMIN_PASSWORD } from "./env";
 
 // Visual regression tests: screenshot comparison of the homepage in both
 // themes and both languages (desktop + mobile width), of `/projects`, of
@@ -110,3 +111,73 @@ for (const path of ["/impressum", "/privacy"]) {
     await expect(page).toHaveScreenshot(`${path.slice(1)}-dark-de.png`, screenshotOptions(page));
   });
 }
+
+// The education list is empty in the seed, so the pages above don't show it.
+// These store two sample entries through the admin API, shoot the section and
+// the printed CV, and put the empty seed back afterwards.
+test.describe("with education entries", () => {
+  test.describe.configure({ mode: "serial" });
+
+  const sample = [
+    {
+      Institution: "Beispiel-Hochschule",
+      Degree: { de: "B.Sc. Informatik", en: "B.Sc. Computer Science" },
+      Period: "2018 - 2021",
+      Location: "Hamburg",
+      Description: {
+        de: "Schwerpunkt Softwaretechnik und verteilte Systeme.",
+        en: "Focus on software engineering and distributed systems.",
+      },
+      Link: "https://example.com",
+      Certificate: "/documents/EI-Arbeitszeugnis.pdf",
+    },
+    {
+      Institution: "Beispiel-Akademie",
+      Degree: { de: "Fachinformatiker Anwendungsentwicklung", en: "IT specialist, application development" },
+      Period: "2016 - 2018",
+      Location: "",
+      Description: { de: "", en: "" },
+      Link: "",
+      Certificate: "",
+    },
+  ];
+
+  async function putEducation(page: Page, data: unknown) {
+    const login = await page.request.post("/api/admin/login", {
+      data: { password: E2E_ADMIN_PASSWORD },
+    });
+    expect(login.status()).toBe(200);
+    const res = await page.request.put("/api/admin/education", { data });
+    expect(res.status()).toBe(200);
+  }
+
+  test.beforeAll(async ({ browser }) => {
+    const page = await browser.newPage();
+    await putEducation(page, sample);
+    await page.close();
+  });
+
+  test.afterAll(async ({ browser }) => {
+    const page = await browser.newPage();
+    await putEducation(page, []);
+    await page.close();
+  });
+
+  for (const theme of themes) {
+    test(`education section ${theme}`, async ({ page }) => {
+      await openPage(page, "/", theme, "de");
+      await growViewportToContent(page);
+      await expect(page.locator("section#education")).toHaveScreenshot(
+        `education-${theme}-de.png`,
+        screenshotOptions(page),
+      );
+    });
+  }
+
+  test("/cv print with education", async ({ page }) => {
+    await openPage(page, "/cv", "dark", "de");
+    await page.emulateMedia({ media: "print", colorScheme: "dark", reducedMotion: "reduce" });
+    await growViewportToContent(page);
+    await expect(page).toHaveScreenshot("cv-print-education-de.png", screenshotOptions(page));
+  });
+});

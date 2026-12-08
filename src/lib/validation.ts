@@ -86,7 +86,14 @@ export function isValidProfile(value: unknown): value is Profile {
         SOCIAL_PLATFORMS.includes(link.Platform as SocialPlatform) &&
         typeof link.Url === "string"
       );
-    })
+    }) &&
+    (profile.Languages === undefined ||
+      (Array.isArray(profile.Languages) &&
+        profile.Languages.every(
+          (item) => !!item && isBilingual(item.Name) && isBilingual(item.Level),
+        ))) &&
+    (profile.EducationFirst === undefined ||
+      typeof profile.EducationFirst === "boolean")
   );
 }
 
@@ -161,5 +168,10 @@ export function normalizeProfile(profile: Profile): Profile {
       Platform: link.Platform,
       Url: link.Url.trim(),
     })).filter((link) => link.Url !== ""),
+    Languages: (profile.Languages ?? []).map((item) => ({
+      Name: trimBoth(item.Name),
+      Level: trimBoth(item.Level),
+    })),
+    EducationFirst: profile.EducationFirst === true,
   };
 }

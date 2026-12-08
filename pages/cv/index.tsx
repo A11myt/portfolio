@@ -36,6 +36,7 @@ const labelStore = {
     certificate: 'Zeugnis',
     projects: 'Ausgewählte Projekte',
     skills: 'Kenntnisse',
+    languages: 'Sprachen',
     contact: 'Kontakt',
     reference: 'Arbeitszeugnis',
     madeAt: 'bei',
@@ -50,6 +51,7 @@ const labelStore = {
     certificate: 'Certificate',
     projects: 'Selected projects',
     skills: 'Skills',
+    languages: 'Languages',
     contact: 'Contact',
     reference: 'Reference letter',
     madeAt: 'at',
@@ -66,6 +68,66 @@ export default function Cv({ profile, jobs, projects, education, email }: CvProp
   const labels = labelStore[language];
   const skills = collectSkills(jobs, projects);
   const site = displayUrl(SITE_URL);
+  const languages = profile.Languages ?? [];
+  const educationFirst = profile.EducationFirst === true;
+
+  const experienceBlock = jobs.length > 0 && (
+    <CvSection title={labels.experience}>
+      <ul className="flex flex-col gap-5">
+        {jobs.map((job, i) => (
+          <li key={i} className="break-inside-avoid">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+              <h3 className="font-bold">{job.Company}</h3>
+              <span className="text-sm text-[var(--color-text-secondary)]">{job.Belonging}</span>
+            </div>
+            <p className="mt-1 text-sm leading-relaxed text-[var(--color-text-secondary)]">
+              {job.Description[language]}
+            </p>
+            <TechLine items={job.Stack} />
+            {job.EmployeeReferences && (
+              <a
+                href={job.EmployeeReferences}
+                className="mt-1 inline-block text-xs text-[var(--color-accent)] hover:underline print:hidden"
+              >
+                {labels.reference} (PDF)
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+    </CvSection>
+  );
+
+  const educationBlock = education.length > 0 && (
+    <CvSection title={labels.education}>
+      <ul className="flex flex-col gap-5">
+        {education.map((entry, i) => (
+          <li key={i} className="break-inside-avoid">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+              <h3 className="font-bold">{entry.Degree[language]}</h3>
+              <span className="text-sm text-[var(--color-text-secondary)]">{entry.Period}</span>
+            </div>
+            <p className="text-sm text-[var(--color-text-secondary)]">
+              {[entry.Institution, entry.Location].filter(Boolean).join(', ')}
+            </p>
+            {entry.Description[language] && (
+              <p className="mt-1 text-sm leading-relaxed text-[var(--color-text-secondary)]">
+                {entry.Description[language]}
+              </p>
+            )}
+            {entry.Certificate && (
+              <a
+                href={entry.Certificate}
+                className="mt-1 inline-block text-xs text-[var(--color-accent)] hover:underline print:hidden"
+              >
+                {labels.certificate} (PDF)
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+    </CvSection>
+  );
 
   return (
     <div className="min-h-screen w-full px-4 py-8 md:py-12 font-sans text-[var(--color-text-primary)] print:p-0">
@@ -137,63 +199,8 @@ export default function Cv({ profile, jobs, projects, education, email }: CvProp
           </div>
         </CvSection>
 
-        {jobs.length > 0 && (
-          <CvSection title={labels.experience}>
-            <ul className="flex flex-col gap-5">
-              {jobs.map((job, i) => (
-                <li key={i} className="break-inside-avoid">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                    <h3 className="font-bold">{job.Company}</h3>
-                    <span className="text-sm text-[var(--color-text-secondary)]">{job.Belonging}</span>
-                  </div>
-                  <p className="mt-1 text-sm leading-relaxed text-[var(--color-text-secondary)]">
-                    {job.Description[language]}
-                  </p>
-                  <TechLine items={job.Stack} />
-                  {job.EmployeeReferences && (
-                    <a
-                      href={job.EmployeeReferences}
-                      className="mt-1 inline-block text-xs text-[var(--color-accent)] hover:underline print:hidden"
-                    >
-                      {labels.reference} (PDF)
-                    </a>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </CvSection>
-        )}
-
-        {education.length > 0 && (
-          <CvSection title={labels.education}>
-            <ul className="flex flex-col gap-5">
-              {education.map((entry, i) => (
-                <li key={i} className="break-inside-avoid">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                    <h3 className="font-bold">{entry.Degree[language]}</h3>
-                    <span className="text-sm text-[var(--color-text-secondary)]">{entry.Period}</span>
-                  </div>
-                  <p className="text-sm text-[var(--color-text-secondary)]">
-                    {[entry.Institution, entry.Location].filter(Boolean).join(', ')}
-                  </p>
-                  {entry.Description[language] && (
-                    <p className="mt-1 text-sm leading-relaxed text-[var(--color-text-secondary)]">
-                      {entry.Description[language]}
-                    </p>
-                  )}
-                  {entry.Certificate && (
-                    <a
-                      href={entry.Certificate}
-                      className="mt-1 inline-block text-xs text-[var(--color-accent)] hover:underline print:hidden"
-                    >
-                      {labels.certificate} (PDF)
-                    </a>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </CvSection>
-        )}
+        {educationFirst ? educationBlock : experienceBlock}
+        {educationFirst ? experienceBlock : educationBlock}
 
         {projects.length > 0 && (
           <CvSection title={labels.projects}>
@@ -237,6 +244,19 @@ export default function Cv({ profile, jobs, projects, education, email }: CvProp
         {skills.length > 0 && (
           <CvSection title={labels.skills}>
             <p className="text-sm leading-relaxed text-[var(--color-text-secondary)]">{skills.join(' · ')}</p>
+          </CvSection>
+        )}
+
+        {languages.length > 0 && (
+          <CvSection title={labels.languages}>
+            <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-[var(--color-text-secondary)]">
+              {languages.map((item, i) => (
+                <li key={i}>
+                  <span className="font-bold text-[var(--color-text-primary)]">{item.Name[language]}</span>
+                  {item.Level[language] && <> – {item.Level[language]}</>}
+                </li>
+              ))}
+            </ul>
           </CvSection>
         )}
       </main>

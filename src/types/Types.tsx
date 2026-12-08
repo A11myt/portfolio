@@ -66,4 +66,17 @@ export type Profile = {
   Tagline: { de: string; en: string };
   About: { de: string; en: string };
   Socials: SocialLink[];
+  /**
+   * Spoken languages for the CV (e.g. "Englisch" / "fließend"). Optional so
+   * profiles stored before this field existed stay valid; missing = none.
+   */
+  Languages?: LanguageSkill[];
+  /** Show Education before Experience (homepage and CV). Missing = false. */
+  EducationFirst?: boolean;
+};
+
+/** One spoken language with its level, both bilingual (level may be empty). */
+export type LanguageSkill = {
+  Name: { de: string; en: string };
+  Level: { de: string; en: string };
 };

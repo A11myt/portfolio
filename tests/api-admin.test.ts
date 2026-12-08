@@ -329,6 +329,8 @@ describe("/api/admin/profile", () => {
       ...profileSeed,
       Name: "New Name",
       Socials: [],
+      Languages: [],
+      EducationFirst: false,
     });
     expect(res.revalidated).toEqual(["/", "/projects", "/manifest", "/impressum", "/privacy", "/cv"]);
   });

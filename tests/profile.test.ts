@@ -84,3 +84,43 @@ describe("aboutParagraphs", () => {
     expect(aboutParagraphs("   ")).toEqual([]);
   });
 });
+
+describe("languages and section order", () => {
+  const english = {
+    Name: { de: " Englisch ", en: "English" },
+    Level: { de: "fließend", en: "fluent " },
+  };
+
+  it("accepts profiles without the optional fields and rejects malformed ones", () => {
+    expect(isValidProfile({ ...seed, Languages: [english], EducationFirst: true })).toBe(true);
+    expect(isValidProfile({ ...seed, Languages: [{ Name: "English" }] })).toBe(false);
+    expect(isValidProfile({ ...seed, Languages: {} })).toBe(false);
+    expect(isValidProfile({ ...seed, EducationFirst: "yes" })).toBe(false);
+  });
+
+  it("normalizes missing fields to their defaults and trims languages", () => {
+    const plain = normalizeProfile(seed);
+    expect(plain.Languages).toEqual([]);
+    expect(plain.EducationFirst).toBe(false);
+    const result = normalizeProfile({ ...seed, Languages: [english], EducationFirst: true });
+    expect(result.Languages).toEqual([
+      { Name: { de: "Englisch", en: "English" }, Level: { de: "fließend", en: "fluent" } },
+    ]);
+    expect(result.EducationFirst).toBe(true);
+  });
+
+  it("requires the language name in both languages and the level in both or neither", () => {
+    const errors = validateProfile({
+      ...seed,
+      Languages: [
+        english,
+        { Name: { de: "Deutsch", en: "" }, Level: { de: "", en: "native" } },
+        { Name: { de: "Spanisch", en: "Spanish" }, Level: { de: "", en: "" } },
+      ],
+    });
+    expect(Object.keys(errors).sort()).toEqual([
+      "Languages.1.Level.de",
+      "Languages.1.Name.en",
+    ]);
+  });
+});

@@ -34,6 +34,9 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
   Abschnitt auf der Startseite und im Lebenslauf, nur sichtbar mit Einträgen.
   Einträge lassen sich per Knopf zwischen Erfahrung und Ausbildung
   verschieben; ein Dialog fragt nur ab, was dem Ziel noch fehlt.
+- Profil im Admin: Sprachkenntnisse (Block „Sprachen“ im Lebenslauf,
+  `knowsLanguage` im JSON-LD) und Schalter „Ausbildung vor Erfahrung“
+  (Startseite, Navigation, Lebenslauf). Beides optional, Standard wie bisher.
 - Admin-Formulare: Fehlerzeile reserviert ihren Platz (kein Wegspringen des
   Buttons darunter), Admin am Handy bedienbar (Leiste oben statt Seitenleiste).
 - 2FA-Einrichtung zeigt einen QR-Code (Einrichtung am Desktop: Handy-App

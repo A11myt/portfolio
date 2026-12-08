@@ -38,6 +38,7 @@ export default function Home({
 }: HomeProps) {
   const showContact = contact.formEnabled || contact.email !== null;
   const showEducation = education.length > 0;
+  const educationFirst = profile.EducationFirst === true;
 
   const [locationHash, setLocationHash] = useState("#about");
   const observerReady = useRef(false);
@@ -120,6 +121,12 @@ export default function Home({
     return () => observer.disconnect();
   }, []);
 
+  const educationSection = showEducation && (
+    <section id="education" title="Education">
+      <EducationList entries={education} lang={language} />
+    </section>
+  );
+
   return (
     <div
       ref={scrollContainerRef}
@@ -136,6 +143,9 @@ export default function Home({
           jobTitle: profile.Title[language],
           url: SITE_URL,
           sameAs: profile.Socials.map((link) => link.Url),
+          ...((profile.Languages ?? []).length > 0 && {
+            knowsLanguage: (profile.Languages ?? []).map((item) => item.Name.en),
+          }),
           ...(showEducation && {
             alumniOf: education.map((entry) => ({
               "@type": "EducationalOrganization",
@@ -160,14 +170,11 @@ export default function Home({
               <section className=" lg:pb-20 lg:py-24" id="about" title="About">
                 <About text={profile.About[language]} />
               </section>
+              {educationFirst && educationSection}
               <section id="experience" title="Experience">
                 <Experience jobs={jobs} lang={language} />
               </section>
-              {showEducation && (
-                <section id="education" title="Education">
-                  <EducationList entries={education} lang={language} />
-                </section>
-              )}
+              {!educationFirst && educationSection}
               <section id="projects" title="Projects">
                 <Projects projects={projects} lang={language} />
               </section>

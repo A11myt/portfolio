@@ -360,6 +360,74 @@ test("education entries appear on the homepage (with nav item) and the CV", asyn
   expect(res.status()).toBe(200);
 });
 
+test("profile: languages and 'education first' change the CV and the homepage order", async ({
+  page,
+  request,
+}) => {
+  await login(page);
+  const sample = [
+    {
+      Institution: "E2E University",
+      Degree: { de: "B.Sc. Informatik", en: "B.Sc. Computer Science" },
+      Period: "2015 - 2018",
+      Location: "",
+      Description: { de: "", en: "" },
+      Link: "",
+      Certificate: "",
+    },
+  ];
+  const put = await page.request.put("/api/admin/education", { data: sample });
+  expect(put.status()).toBe(200);
+
+  await page.goto("/admin/profile");
+  await page.getByRole("button", { name: "+ Add language" }).click();
+  await page.locator("#profile-language-0-Name-de").fill("Englisch");
+  await page.locator("#profile-language-0-Level-en").fill("fluent (C1)");
+  // Untouched fields stay quiet until "Save" shows every error.
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Fix 2 fields before saving.");
+  await expect(page.locator("#profile-language-0-Name-en-error")).toHaveText(
+    "Language (EN) is required (or remove the row).",
+  );
+  await expect(page.locator("#profile-language-0-Level-de-error")).toHaveText(
+    "Level (DE) is required when the EN level is set.",
+  );
+  await page.locator("#profile-language-0-Name-en").fill("English");
+  await page.locator("#profile-language-0-Level-de").fill("fließend (C1)");
+  await page.locator("#profile-EducationFirst").check();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved.");
+  const stored = JSON.parse((await fakeStore(request))["content:profile"]);
+  expect(stored.EducationFirst).toBe(true);
+  expect(stored.Languages).toHaveLength(1);
+
+  await page.goto("/cv?lang=en");
+  const headings = await page.locator("main h2").allTextContents();
+  expect(headings.indexOf("Education")).toBeLessThan(headings.indexOf("Experience"));
+  expect(headings).toContain("Languages");
+  await expect(page.locator("main")).toContainText("English – fluent (C1)");
+
+  await page.goto("/?lang=en");
+  const ids = await page.locator("section[id]").evaluateAll((els) => els.map((el) => el.id));
+  expect(ids.indexOf("education")).toBeLessThan(ids.indexOf("experience"));
+  const nav = await page
+    .getByRole("navigation", { name: "Sections" })
+    .getByRole("link")
+    .allTextContents();
+  expect(nav.findIndex((t) => t.includes("Education"))).toBeLessThan(
+    nav.findIndex((t) => t.includes("Experience")),
+  );
+
+  // Back to the seeds so later tests and the visual baselines are unaffected.
+  for (const [path, body] of [
+    ["/api/admin/profile", profileSeed],
+    ["/api/admin/education", educationSeed],
+  ] as const) {
+    const res = await page.request.put(path, { data: body });
+    expect(res.status(), `restore ${path}`).toBe(200);
+  }
+});
+
 test("an error appearing on blur doesn't move the controls below", async ({ page }) => {
   await login(page);
   await page.goto("/admin/experience");

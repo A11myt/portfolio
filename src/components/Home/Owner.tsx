@@ -15,10 +15,16 @@ export default function Owner(props: {
   const { profile, language } = props;
 
   const labels = props.language === "de" ? labelStore.de : labelStore.en;
+  const education = props.showEducation
+    ? [{ hash: "#education", label: labels[6] }]
+    : [];
+  const experience = [{ hash: "#experience", label: labels[1] }];
   const navItems = [
     { hash: "#about", label: labels[0] },
-    { hash: "#experience", label: labels[1] },
-    ...(props.showEducation ? [{ hash: "#education", label: labels[6] }] : []),
+    // Same order as the sections on the page (see `EducationFirst`).
+    ...(profile.EducationFirst
+      ? [...education, ...experience]
+      : [...experience, ...education]),
     { hash: "#projects", label: labels[2] },
     ...(props.showContact ? [{ hash: "#contact", label: labels[4] }] : []),
   ];

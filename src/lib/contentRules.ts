@@ -89,7 +89,8 @@ export function validateEducation(entry: Education): FieldErrors {
 
 /**
  * Profile rules. Keys: `Name`, `Title.de`, …, `About.en`, and
- * `Socials.<i>.Url` for the social links (index within `Socials`).
+ * `Socials.<i>.Url` for the social links (index within `Socials`) and
+ * `Languages.<i>.Name.de` / `Languages.<i>.Level.en` etc. for the languages.
  */
 export function validateProfile(profile: Profile): FieldErrors {
   const errors: FieldErrors = {};
@@ -110,6 +111,19 @@ export function validateProfile(profile: Profile): FieldErrors {
     else if (seen.has(link.Platform))
       errors[key] = "This platform is already listed.";
     seen.add(link.Platform);
+  });
+  (profile.Languages ?? []).forEach((item, index) => {
+    for (const lang of ["de", "en"] as const) {
+      if (isBlank(item.Name[lang]))
+        errors[`Languages.${index}.Name.${lang}`] =
+          `Language (${lang.toUpperCase()}) is required (or remove the row).`;
+    }
+    // The level is optional, but only in both languages or in neither.
+    for (const [lang, other] of [["de", "en"], ["en", "de"]] as const) {
+      if (isBlank(item.Level[lang]) && !isBlank(item.Level[other]))
+        errors[`Languages.${index}.Level.${lang}`] =
+          `Level (${lang.toUpperCase()}) is required when the ${other.toUpperCase()} level is set.`;
+    }
   });
   return errors;
 }

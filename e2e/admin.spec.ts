@@ -360,6 +360,67 @@ test("education entries appear on the homepage (with nav item) and the CV", asyn
   expect(res.status()).toBe(200);
 });
 
+test("entries move between Experience and Education without retyping", async ({
+  page,
+  request,
+}) => {
+  await login(page);
+  // Start from the seed (an earlier test added an entry).
+  const reset = await page.request.put("/api/admin/experience", { data: experienceSeed });
+  expect(reset.status()).toBe(200);
+  await page.goto("/admin/experience");
+  const sgd = experienceSeed.findIndex((job) => job.Company === "SGD");
+
+  // Disabled while there are unsaved edits.
+  await page.locator(`#job-0-Company`).fill("Changed");
+  const moveButton = page.getByRole("button", { name: "Move SGD to Education" });
+  await expect(moveButton).toBeDisabled();
+  await page.locator(`#job-0-Company`).fill(experienceSeed[0].Company);
+  await moveButton.click();
+
+  const dialog = page.getByRole("dialog", { name: 'Move "SGD" to Education' });
+  await expect(dialog).toContainText("Stack (C#)");
+  await dialog.getByRole("button", { name: "Move to Education" }).click();
+  await expect(dialog.locator("#transfer-Degree-de-error")).toHaveText(
+    "German degree / title is required.",
+  );
+  await dialog.locator("#transfer-Degree-de").fill("Fachinformatiker Anwendungsentwicklung");
+  await dialog.locator("#transfer-Degree-en").fill("IT specialist, application development");
+  await dialog.getByRole("button", { name: "Move to Education" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("status")).toHaveText("Moved SGD to Education.");
+  await expect(page.locator(`#job-${sgd}-Company`)).not.toHaveValue("SGD");
+
+  let store = await fakeStore(request);
+  const education = JSON.parse(store["content:education"]);
+  expect(education).toHaveLength(1);
+  expect(education[0]).toMatchObject({
+    Institution: "SGD",
+    Degree: { de: "Fachinformatiker Anwendungsentwicklung" },
+    Certificate: experienceSeed[sgd].EmployeeReferences,
+  });
+  const experience = JSON.parse(store["content:experience"]);
+  expect(experience).toHaveLength(experienceSeed.length - 1);
+  expect(experience.some((job: { Company: string }) => job.Company === "SGD")).toBe(false);
+
+  // And back: nothing to ask, the description carries over.
+  await page.goto("/admin/education");
+  await page.getByRole("button", { name: /Move IT specialist.* to Experience/ }).click();
+  const back = page.getByRole("dialog", { name: /to Experience/ });
+  await expect(back.locator("input, textarea")).toHaveCount(0);
+  await back.getByRole("button", { name: "Move to Experience" }).click();
+  await expect(back).toBeHidden();
+  await expect(page.getByText("No entries yet.")).toBeVisible();
+
+  store = await fakeStore(request);
+  expect(JSON.parse(store["content:education"])).toEqual([]);
+  const restored = JSON.parse(store["content:experience"]);
+  expect(restored.at(-1)).toEqual({ ...experienceSeed[sgd], Stack: [] });
+
+  const res = await page.request.put("/api/admin/experience", { data: experienceSeed });
+  expect(res.status()).toBe(200);
+});
+
 test.describe("unsaved changes", () => {
   test("nav links and logout ask before discarding edits", async ({ page }) => {
     await login(page);

@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import AdminLayout from '@/src/components/Admin/AdminLayout';
 import Field from '@/src/components/Admin/Field';
 import SaveBar from '@/src/components/Admin/SaveBar';
-import EntryCard, { CollapseControls, useCollapsed } from '@/src/components/Admin/EntryCard';
+import EntryCard, { CollapseControls, iconButton, useCollapsed } from '@/src/components/Admin/EntryCard';
+import TransferDialog from '@/src/components/Admin/TransferDialog';
 import { useAdminCollection } from '@/src/components/Admin/useAdminCollection';
-import { validateEducation } from '@/src/lib/contentRules';
+import { validateEducation, validateJob } from '@/src/lib/contentRules';
+import { droppedFromEducation, educationToJob } from '@/src/lib/transfer';
 import { normalizeEducation } from '@/src/lib/validation';
 import { Education } from '@/src/types/Types';
 
@@ -35,6 +38,7 @@ export default function AdminEducation() {
     undoRemove,
     lastRemoved,
     save,
+    removeAndSave,
     errorFor,
     visibleErrorCount,
     touch,
@@ -44,6 +48,9 @@ export default function AdminEducation() {
     normalize: normalizeEducation,
   });
   const cards = useCollapsed();
+  // Stable id of the entry being moved to Experience (dialog open).
+  const [moving, setMoving] = useState<number | null>(null);
+  const movingIndex = moving === null ? -1 : ids.indexOf(moving);
 
   if (loadState !== 'ready') {
     return (
@@ -108,6 +115,18 @@ export default function AdminEducation() {
                 onToggle={() => cards.toggle(ids[index])}
                 onMove={(delta) => move(index, delta)}
                 onDelete={() => remove(index)}
+                actions={
+                  <button
+                    type="button"
+                    onClick={() => setMoving(ids[index])}
+                    disabled={dirty}
+                    title={dirty ? 'Save or undo your changes first' : undefined}
+                    aria-label={`Move ${(entry.Degree.en || entry.Institution).trim() || '(untitled)'} to Experience`}
+                    className={iconButton}
+                  >
+                    → Experience
+                  </button>
+                }
               >
                 {bilingual('Degree', 'de', 'Degree / title (DE)')}
                 {bilingual('Degree', 'en', 'Degree / title (EN)')}
@@ -171,6 +190,36 @@ export default function AdminEducation() {
           onUndo={undoRemove}
           viewHref="/#education"
         />
+        {dirty && entries.length > 0 && (
+          <p className="text-xs text-[var(--color-text-secondary)]">
+            &quot;→ Experience&quot; is available once all changes are saved.
+          </p>
+        )}
+        {movingIndex >= 0 && (
+          <TransferDialog
+            initial={educationToJob(entries[movingIndex])}
+            name={entries[movingIndex].Degree.en || entries[movingIndex].Institution}
+            targetLabel="Experience"
+            targetEndpoint="/api/admin/experience"
+            targetHref="/admin/experience"
+            validate={validateJob}
+            labels={{
+              Company: 'Company',
+              Belonging: 'Period',
+              'Description.de': 'Description (DE)',
+              'Description.en': 'Description (EN)',
+              EmployeeReferences: 'Reference PDF path',
+            }}
+            dropped={droppedFromEducation(entries[movingIndex])}
+            onCopied={() =>
+              removeAndSave(
+                movingIndex,
+                `Moved ${entries[movingIndex].Institution.trim()} to Experience.`
+              )
+            }
+            onClose={() => setMoving(null)}
+          />
+        )}
       </div>
     </AdminLayout>
   );

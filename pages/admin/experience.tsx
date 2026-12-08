@@ -1,14 +1,17 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import AdminLayout from "@/src/components/Admin/AdminLayout";
 import TagPickerField from "@/src/components/Admin/TagPickerField";
 import Field from "@/src/components/Admin/Field";
 import SaveBar from "@/src/components/Admin/SaveBar";
 import EntryCard, {
   CollapseControls,
+  iconButton,
   useCollapsed,
 } from "@/src/components/Admin/EntryCard";
+import TransferDialog from "@/src/components/Admin/TransferDialog";
 import { useAdminCollection } from "@/src/components/Admin/useAdminCollection";
-import { validateJob } from "@/src/lib/contentRules";
+import { validateEducation, validateJob } from "@/src/lib/contentRules";
+import { droppedFromJob, jobToEducation } from "@/src/lib/transfer";
 import { normalizeJobs } from "@/src/lib/validation";
 import { Job } from "@/src/types/Types";
 
@@ -36,6 +39,7 @@ export default function AdminExperience() {
     undoRemove,
     lastRemoved,
     save,
+    removeAndSave,
     errorFor,
     visibleErrorCount,
     touch,
@@ -45,6 +49,9 @@ export default function AdminExperience() {
     normalize: normalizeJobs,
   });
   const cards = useCollapsed();
+  // Stable id of the entry being moved to Education (dialog open).
+  const [moving, setMoving] = useState<number | null>(null);
+  const movingIndex = moving === null ? -1 : ids.indexOf(moving);
 
   const stackOptions = useMemo(
     () =>
@@ -93,6 +100,18 @@ export default function AdminExperience() {
               onToggle={() => cards.toggle(ids[index])}
               onMove={(delta) => move(index, delta)}
               onDelete={() => remove(index)}
+              actions={
+                <button
+                  type="button"
+                  onClick={() => setMoving(ids[index])}
+                  disabled={dirty}
+                  title={dirty ? "Save or undo your changes first" : undefined}
+                  aria-label={`Move ${job.Company.trim() || "(untitled)"} to Education`}
+                  className={iconButton}
+                >
+                  → Education
+                </button>
+              }
             >
               <Field
                 id={`job-${index}-Company`}
@@ -170,6 +189,37 @@ export default function AdminExperience() {
           onUndo={undoRemove}
           viewHref="/#experience"
         />
+        {dirty && (
+          <p className="text-xs text-[var(--color-text-secondary)]">
+            &quot;→ Education&quot; is available once all changes are saved.
+          </p>
+        )}
+        {movingIndex >= 0 && (
+          <TransferDialog
+            initial={jobToEducation(jobs[movingIndex])}
+            name={jobs[movingIndex].Company}
+            targetLabel="Education"
+            targetEndpoint="/api/admin/education"
+            targetHref="/admin/education"
+            validate={validateEducation}
+            labels={{
+              "Degree.de": "Degree / title (DE)",
+              "Degree.en": "Degree / title (EN)",
+              Institution: "Institution",
+              Period: "Period",
+              "Description.de": "Description (DE)",
+              "Description.en": "Description (EN)",
+            }}
+            dropped={droppedFromJob(jobs[movingIndex])}
+            onCopied={() =>
+              removeAndSave(
+                movingIndex,
+                `Moved ${jobs[movingIndex].Company.trim()} to Education.`,
+              )
+            }
+            onClose={() => setMoving(null)}
+          />
+        )}
       </div>
     </AdminLayout>
   );

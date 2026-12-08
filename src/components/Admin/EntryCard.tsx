@@ -1,6 +1,6 @@
 import { ReactNode, useCallback, useRef, useState } from "react";
 
-const iconButton =
+export const iconButton =
   "cursor-pointer rounded border border-[var(--color-border)] px-2 py-0.5 text-sm hover:border-[var(--color-accent)]/50 disabled:cursor-not-allowed disabled:opacity-40";
 
 /**
@@ -20,6 +20,7 @@ export default function EntryCard({
   onToggle,
   onMove,
   onDelete,
+  actions,
   children,
 }: {
   bodyId: string;
@@ -32,6 +33,8 @@ export default function EntryCard({
   onToggle: () => void;
   onMove: (delta: -1 | 1) => void;
   onDelete: () => void;
+  /** Extra header buttons before "Delete" (e.g. "Move to Education"). */
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   const expanded = open || errorCount > 0;
@@ -102,6 +105,7 @@ export default function EntryCard({
         >
           ↓
         </button>
+        {actions}
         <button
           type="button"
           onClick={onDelete}

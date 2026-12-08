@@ -5,6 +5,7 @@ import Seo from "@/src/components/Seo";
 
 const NAV_ITEMS = [
   { href: "/admin", label: "Dashboard" },
+  { href: "/admin/profile", label: "Profile" },
   { href: "/admin/experience", label: "Experience" },
   { href: "/admin/projects", label: "Projects" },
 ];

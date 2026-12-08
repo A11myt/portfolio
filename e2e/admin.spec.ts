@@ -2,6 +2,7 @@ import { APIRequestContext, expect, Locator, Page, test } from "@playwright/test
 import jsQR from "jsqr";
 import experienceSeed from "../data/Experience.json";
 import projectsSeed from "../data/Projects.json";
+import profileSeed from "../data/Profile.json";
 import { totpCode, TOTP_STEP_SECONDS } from "../src/lib/totp";
 import { E2E_ADMIN_PASSWORD, FAKE_UPSTASH_URL } from "./env";
 import { trackConsoleErrors } from "./helpers";
@@ -54,6 +55,7 @@ test.afterAll(async ({ browser, request }) => {
   for (const [path, body] of [
     ["/api/admin/projects", projectsSeed],
     ["/api/admin/experience", experienceSeed],
+    ["/api/admin/profile", profileSeed],
   ] as const) {
     const res = await page.request.put(path, { data: body });
     expect(res.status(), `restore ${path}`).toBe(200);
@@ -192,6 +194,64 @@ test("saving projects updates the store and the public pages", async ({
   await expect(page.getByRole("cell", { name: "E2E Portfolio" })).toBeVisible();
   await page.goto("/");
   await expect(page.locator("#projects").getByText("E2E Portfolio")).toBeVisible();
+});
+
+test("editing the profile updates the homepage header, about text and links", async ({
+  page,
+  request,
+}) => {
+  await login(page);
+  await page.getByRole("link", { name: "Profile", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/profile$/);
+  await expect(page.locator("#profile-Name")).toHaveValue(profileSeed.Name);
+
+  // Rules are shared with the API: errors show at the field, nothing is sent.
+  await page.locator("#profile-Title-en").fill("");
+  // Leave the field first: its error text appears on blur and shifts the button.
+  await page.locator("#profile-Title-en").blur();
+  await page.getByRole("button", { name: "+ Add link" }).click();
+  const newLink = profileSeed.Socials.length;
+  await page.locator(`#profile-social-${newLink}-Platform`).selectOption("mastodon");
+  await page.locator(`#profile-social-${newLink}-Url`).fill("mastodon.social/@e2e");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Fix 2 fields before saving.");
+  await expect(page.getByText("Title (EN) is required.")).toBeVisible();
+  await expect(page.getByText("URL must start with http:// or https://.")).toBeVisible();
+  expect((await fakeStore(request))["content:profile"]).toBeUndefined();
+
+  await page.locator("#profile-Title-en").fill("E2E Engineer");
+  await page.locator(`#profile-social-${newLink}-Url`).fill(" https://mastodon.social/@e2e ");
+  await page.getByRole("button", { name: "Remove Instagram" }).click();
+  await page.locator("#profile-About-en").fill("First paragraph.\n\nSecond paragraph.");
+  await page.locator("#profile-Name").fill("  E2E Person ");
+  await expect(page.getByText("Unsaved changes")).toBeVisible();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved.");
+  await expect(page.locator("#profile-Name")).toHaveValue("E2E Person");
+  await expect(page.getByRole("link", { name: "View on site ↗" })).toHaveAttribute(
+    "href",
+    "/#about",
+  );
+
+  const stored = JSON.parse((await fakeStore(request))["content:profile"]);
+  expect(stored.Name).toBe("E2E Person");
+  expect(stored.Socials.map((l: { Platform: string }) => l.Platform)).toEqual([
+    "github",
+    "linkedin",
+    "mastodon",
+  ]);
+
+  await page.goto("/?lang=en");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("E2E Person");
+  await expect(page.getByRole("heading", { level: 2, name: "E2E Engineer" })).toBeVisible();
+  const about = page.locator("#about p");
+  await expect(about).toHaveText(["First paragraph.", "Second paragraph."]);
+  await expect(page.getByRole("link", { name: "Mastodon" })).toHaveAttribute(
+    "href",
+    "https://mastodon.social/@e2e",
+  );
+  await expect(page.getByRole("link", { name: "Instagram" })).toHaveCount(0);
+  await expect(page.locator("footer")).toContainText("E2E Person");
 });
 
 test("a new experience entry survives a reload", async ({ page }) => {

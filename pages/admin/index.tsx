@@ -165,6 +165,9 @@ export default function AdminDashboard() {
       <div className="mx-auto flex max-w-2xl flex-col gap-6">
         <h1 className="text-3xl font-bold">Dashboard</h1>
         <div className="flex flex-col gap-3">
+          <Link href="/admin/profile" className={`${card} hover:border-[var(--color-accent)]/50`}>
+            Edit Profile
+          </Link>
           <Link href="/admin/experience" className={`${card} hover:border-[var(--color-accent)]/50`}>
             Manage Experience
           </Link>

@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { href: "/admin/profile", label: "Profile" },
   { href: "/admin/experience", label: "Experience" },
   { href: "/admin/projects", label: "Projects" },
+  { href: "/admin/education", label: "Education" },
 ];
 
 const LEAVE_PROMPT = "You have unsaved changes. Leave this page and discard them?";

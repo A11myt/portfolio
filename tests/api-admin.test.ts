@@ -287,8 +287,9 @@ describe("/api/admin/status and /api/admin/backup", () => {
       /^attachment; filename="portfolio-content-\d{4}-\d{2}-\d{2}\.json"$/,
     );
     expect(res.body).toMatchObject({
-      version: 2,
+      version: 3,
       experience: [{ Company: "Seed" }],
+      education: [{ Institution: "Seed" }],
       projects: [{ Name: "Seed" }],
       profile: { Name: "Seed" },
     });

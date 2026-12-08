@@ -3,6 +3,7 @@ import jsQR from "jsqr";
 import experienceSeed from "../data/Experience.json";
 import projectsSeed from "../data/Projects.json";
 import profileSeed from "../data/Profile.json";
+import educationSeed from "../data/Education.json";
 import { totpCode, TOTP_STEP_SECONDS } from "../src/lib/totp";
 import { E2E_ADMIN_PASSWORD, FAKE_UPSTASH_URL } from "./env";
 import { trackConsoleErrors } from "./helpers";
@@ -56,6 +57,7 @@ test.afterAll(async ({ browser, request }) => {
     ["/api/admin/projects", projectsSeed],
     ["/api/admin/experience", experienceSeed],
     ["/api/admin/profile", profileSeed],
+    ["/api/admin/education", educationSeed],
   ] as const) {
     const res = await page.request.put(path, { data: body });
     expect(res.status(), `restore ${path}`).toBe(200);
@@ -505,7 +507,8 @@ test.describe("dashboard: status and backup", () => {
     const backup = JSON.parse(
       (await (await download.createReadStream()).toArray()).join(""),
     );
-    expect(backup.version).toBe(2);
+    expect(backup.version).toBe(3);
+    expect(backup.education).toEqual(educationSeed);
     expect(backup.experience).toHaveLength(experienceSeed.length);
     expect(backup.projects).toHaveLength(projectsSeed.length);
     expect(backup.profile).toEqual(profileSeed);
@@ -513,13 +516,26 @@ test.describe("dashboard: status and backup", () => {
     backup.projects[0].Name = "Restored Portfolio";
     backup.profile.Name = "Restored Person";
     backup.experience = backup.experience.slice(0, 2);
+    backup.education = [
+      {
+        Institution: "Restored University",
+        Degree: { de: "B.Sc. Informatik", en: "B.Sc. Computer Science" },
+        Period: "2015 - 2018",
+        Location: "",
+        Description: { de: "", en: "" },
+        Link: "",
+        Certificate: "",
+      },
+    ];
     await page.locator('input[type="file"]').setInputFiles({
       name: "edited.json",
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(backup)),
     });
     await expect(
-      page.getByText(/with 2 experience entries, \d+ projects and the profile\./),
+      page.getByText(
+        /with 2 experience entries, \d+ projects, 1 education entry and the profile\./,
+      ),
     ).toBeVisible();
     await page.getByRole("button", { name: "Restore this backup" }).click();
     await expect(page.getByRole("region", { name: "Backup" }).getByRole("status")).toHaveText(
@@ -529,6 +545,9 @@ test.describe("dashboard: status and backup", () => {
     const store = await fakeStore(request);
     expect(JSON.parse(store["content:experience"])).toHaveLength(2);
     expect(JSON.parse(store["content:profile"]).Name).toBe("Restored Person");
+    expect(JSON.parse(store["content:education"])[0].Institution).toBe(
+      "Restored University",
+    );
     await expect(page.getByRole("region", { name: "Status" })).toContainText(
       "Experience: 2 entries, from Redis",
     );

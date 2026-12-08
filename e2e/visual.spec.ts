@@ -2,8 +2,8 @@ import { expect, Page, test } from "@playwright/test";
 import { waitForHydration } from "./helpers";
 
 // Visual regression tests: screenshot comparison of the homepage in both
-// themes and both languages (desktop + mobile width), of `/projects` and of
-// the legal pages. Baselines live in `e2e/visual.spec.ts-snapshots/`
+// themes and both languages (desktop + mobile width), of `/projects`, of
+// the CV (screen + print) and of the legal pages. Baselines live in `e2e/visual.spec.ts-snapshots/`
 // and are platform-specific (font rendering), so they are only valid for the
 // Linux Chromium this suite was recorded with.
 //
@@ -85,7 +85,21 @@ for (const theme of themes) {
     await growViewportToContent(page);
     await expect(page).toHaveScreenshot(`projects-${theme}-de.png`, screenshotOptions(page));
   });
+
+  test(`/cv ${theme}`, async ({ page }) => {
+    await openPage(page, "/cv", theme, "de");
+    await growViewportToContent(page);
+    await expect(page).toHaveScreenshot(`cv-${theme}-de.png`, screenshotOptions(page));
+  });
 }
+
+// What lands on paper: print media, whatever the screen theme.
+test("/cv print", async ({ page }) => {
+  await openPage(page, "/cv", "dark", "de");
+  await page.emulateMedia({ media: "print", colorScheme: "dark", reducedMotion: "reduce" });
+  await growViewportToContent(page);
+  await expect(page).toHaveScreenshot("cv-print-de.png", screenshotOptions(page));
+});
 
 // The legal pages still contain placeholders (see TODO-Jason.md); once the
 // real texts are in, re-record these two baselines.

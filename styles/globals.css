@@ -90,3 +90,31 @@ body {
   display: flex;
   transition: background 0.3s;
 }
+
+/*
+ * Printing (the CV at /cv, but applies to every page): always the light
+ * palette on white paper, whatever theme is active on screen.
+ */
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm 15mm;
+  }
+
+  :root,
+  :root[data-theme="light"] {
+    color-scheme: light;
+
+    --color-surface: #ffffff;
+    --color-border: #d7dbe3;
+    --color-text-primary: #111418;
+    --color-text-secondary: #374151;
+    --color-text-tertiary: #6b7280;
+    --color-text-quote: #4b5563;
+    --color-accent: #a85a00;
+  }
+
+  body {
+    background: #ffffff;
+  }
+}

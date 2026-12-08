@@ -157,7 +157,7 @@ test.describe("content security policy", () => {
     }
   });
 
-  for (const path of ["/", "/projects", "/impressum", "/admin/login"]) {
+  for (const path of ["/", "/projects", "/impressum", "/cv", "/admin/login"]) {
     test(`${path} renders without CSP violations`, async ({ page }) => {
       const violations: string[] = [];
       await page.exposeFunction("__reportCsp", (v: string) => violations.push(v));
@@ -176,4 +176,38 @@ test.describe("content security policy", () => {
       expect(violations).toEqual([]);
     });
   }
+});
+
+test.describe("printable CV", () => {
+  test("renders profile, experience and front-page projects, noindex, both languages", async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    await page.goto("/cv");
+    await expect(page.getByRole("heading", { level: 1, name: "Jason Johnson" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Berufserfahrung" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 3, name: "Take-e-way", exact: true })).toBeVisible();
+    // Front-page project yes, hidden one (frontPage: false) no.
+    await expect(page.getByRole("heading", { level: 3, name: "Portfolio", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 3, name: /AstronvimV3/ })).toHaveCount(0);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    await waitForHydration(page);
+    expect(errors).toEqual([]);
+
+    await page.getByRole("button", { name: "Switch to English" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Experience" })).toBeVisible();
+    await expect(page).toHaveTitle(/Curriculum Vitae/);
+  });
+
+  test("print hides the toolbar and uses the light palette", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto("/cv");
+    await waitForHydration(page);
+    const print = page.getByRole("button", { name: "Drucken / als PDF speichern" });
+    await expect(print).toBeVisible();
+    await page.emulateMedia({ media: "print", colorScheme: "dark" });
+    await expect(print).toBeHidden();
+    const color = await page
+      .getByRole("heading", { level: 1 })
+      .evaluate((el) => getComputedStyle(el).color);
+    expect(color).toBe("rgb(17, 20, 24)");
+  });
 });

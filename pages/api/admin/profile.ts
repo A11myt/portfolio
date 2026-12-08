@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { getProfile, PROFILE_PAGES, saveProfile } from "@/src/lib/content";
+import { getProfile, saveProfile } from "@/src/lib/content";
+import { PROFILE_PAGES, revalidatePages } from "@/src/lib/publicPages";
 import {
   getSessionTokenFromCookieHeader,
   verifySessionToken,
@@ -41,13 +42,7 @@ export default async function handler(
       return res.status(500).json({ error: "Failed to save" });
     }
     // The name also appears in titles/footers of the other public pages.
-    for (const path of PROFILE_PAGES) {
-      try {
-        await res.revalidate(path);
-      } catch (err) {
-        console.error(`Failed to revalidate ${path}`, err);
-      }
-    }
+    await revalidatePages(res, PROFILE_PAGES);
     return res.status(200).json({ ok: true });
   }
 

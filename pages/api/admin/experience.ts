@@ -4,6 +4,7 @@ import {
   getSessionTokenFromCookieHeader,
   verifySessionToken,
 } from "@/src/lib/auth";
+import { EXPERIENCE_PAGES, revalidatePages } from "@/src/lib/publicPages";
 import { isValidJobs, normalizeJobs } from "@/src/lib/validation";
 import { collectErrors, validateJob } from "@/src/lib/contentRules";
 
@@ -39,11 +40,7 @@ export default async function handler(
       console.error("Failed to save experience", err);
       return res.status(500).json({ error: "Failed to save" });
     }
-    try {
-      await res.revalidate("/");
-    } catch (err) {
-      console.error("Failed to revalidate /", err);
-    }
+    await revalidatePages(res, EXPERIENCE_PAGES);
     return res.status(200).json({ ok: true });
   }
 

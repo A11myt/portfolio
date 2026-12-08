@@ -15,7 +15,6 @@ vi.mock("@/src/lib/content", () => ({
   getProjects: vi.fn(async () => [{ Name: "Seed" }]),
   saveProjects: vi.fn(async () => {}),
   getProfile: vi.fn(async () => ({ Name: "Seed" })),
-  PROFILE_PAGES: ["/", "/projects", "/manifest", "/impressum", "/privacy"],
   saveProfile: vi.fn(async () => {}),
 }));
 
@@ -62,13 +61,13 @@ beforeEach(() => {
 });
 
 describe.each([
-  ["experience", experienceHandler, content.saveExperience, validJob, ["/"]],
+  ["experience", experienceHandler, content.saveExperience, validJob, ["/", "/cv"]],
   [
     "projects",
     projectsHandler,
     content.saveProjects,
     validProject,
-    ["/", "/projects"],
+    ["/", "/projects", "/cv"],
   ],
 ] as const)("/api/admin/%s", (_name, handler, save, item, paths) => {
   it("401s without a session, before reading or writing anything", async () => {
@@ -316,7 +315,7 @@ describe("/api/admin/profile", () => {
       Name: "New Name",
       Socials: [],
     });
-    expect(res.revalidated).toEqual(["/", "/projects", "/manifest", "/impressum", "/privacy"]);
+    expect(res.revalidated).toEqual(["/", "/projects", "/manifest", "/impressum", "/privacy", "/cv"]);
   });
 
   it("rejects malformed payloads and rule violations", async () => {

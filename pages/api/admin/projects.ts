@@ -4,6 +4,7 @@ import {
   getSessionTokenFromCookieHeader,
   verifySessionToken,
 } from "@/src/lib/auth";
+import { PROJECTS_PAGES, revalidatePages } from "@/src/lib/publicPages";
 import { isValidProjects, normalizeProjects } from "@/src/lib/validation";
 import { collectErrors, validateProject } from "@/src/lib/contentRules";
 
@@ -39,12 +40,7 @@ export default async function handler(
       console.error("Failed to save projects", err);
       return res.status(500).json({ error: "Failed to save" });
     }
-    try {
-      await res.revalidate("/");
-      await res.revalidate("/projects");
-    } catch (err) {
-      console.error("Failed to revalidate", err);
-    }
+    await revalidatePages(res, PROJECTS_PAGES);
     return res.status(200).json({ ok: true });
   }
 

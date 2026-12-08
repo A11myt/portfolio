@@ -360,6 +360,17 @@ test("education entries appear on the homepage (with nav item) and the CV", asyn
   expect(res.status()).toBe(200);
 });
 
+test("an error appearing on blur doesn't move the controls below", async ({ page }) => {
+  await login(page);
+  await page.goto("/admin/experience");
+  const next = page.locator("#job-0-Belonging");
+  const before = await next.boundingBox();
+  await page.locator("#job-0-Company").fill("");
+  await page.locator("#job-0-Company").blur();
+  await expect(page.locator("#job-0-Company-error")).toHaveText("Company is required.");
+  expect(await next.boundingBox()).toEqual(before);
+});
+
 test("entries move between Experience and Education without retyping", async ({
   page,
   request,

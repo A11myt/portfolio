@@ -19,7 +19,7 @@ const LANGS = [
 ] as const;
 
 const sectionClass =
-  "flex flex-col gap-4 rounded border border-[var(--color-border)] bg-[var(--color-surface)]/50 p-4";
+  "flex flex-col gap-2 rounded border border-[var(--color-border)] bg-[var(--color-surface)]/50 p-4";
 const smallButton =
   "cursor-pointer rounded border border-[var(--color-border)] px-2 py-1 text-xs hover:border-[var(--color-accent)]/50 disabled:cursor-not-allowed disabled:opacity-40";
 
@@ -89,7 +89,7 @@ export default function AdminProfile() {
             onBlur={() => touch("Name")}
             error={errorFor("Name")}
           />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
             {LANGS.map(({ key, label }) => (
               <Field
                 key={key}

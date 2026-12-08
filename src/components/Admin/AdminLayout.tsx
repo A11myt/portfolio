@@ -33,11 +33,12 @@ export default function AdminLayout({
   };
 
   return (
-    <div className="bg-grid flex min-h-screen" style={{ width: "100%" }}>
+    <div className="bg-grid flex min-h-screen flex-col md:flex-row" style={{ width: "100%" }}>
       <Seo title={`${title} - Admin`} path={router.pathname} noindex />
-      <aside className="flex w-56 shrink-0 flex-col justify-between border-r border-[var(--color-border)] bg-[var(--color-surface)]/50 p-4 backdrop-blur">
-        <div className="flex flex-col gap-1">
-          <span className="mb-4 px-2 text-lg font-bold text-[var(--color-text-primary)]">
+      {/* Phones: a wrapping top bar; from md up: the sidebar. */}
+      <aside className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface)]/50 p-3 backdrop-blur md:w-56 md:flex-col md:flex-nowrap md:items-stretch md:border-r md:border-b-0 md:p-4">
+        <div className="flex flex-wrap items-center gap-1 md:flex-col md:items-stretch">
+          <span className="px-2 text-lg font-bold md:mb-4 text-[var(--color-text-primary)]">
             Admin
           </span>
           {NAV_ITEMS.map((item) => {
@@ -68,7 +69,7 @@ export default function AdminLayout({
           Log out
         </button>
       </aside>
-      <main className="flex-1 px-6 py-8 text-[var(--color-text-primary)]">
+      <main className="min-w-0 flex-1 px-3 py-6 text-[var(--color-text-primary)] md:px-6 md:py-8">
         {children}
       </main>
     </div>

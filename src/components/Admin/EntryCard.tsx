@@ -1,6 +1,6 @@
 import { ReactNode, useCallback, useRef, useState } from "react";
 
-const iconButton =
+export const iconButton =
   "cursor-pointer rounded border border-[var(--color-border)] px-2 py-0.5 text-sm hover:border-[var(--color-accent)]/50 disabled:cursor-not-allowed disabled:opacity-40";
 
 /**
@@ -20,6 +20,7 @@ export default function EntryCard({
   onToggle,
   onMove,
   onDelete,
+  actions,
   children,
 }: {
   bodyId: string;
@@ -32,6 +33,8 @@ export default function EntryCard({
   onToggle: () => void;
   onMove: (delta: -1 | 1) => void;
   onDelete: () => void;
+  /** Extra header buttons before "Delete" (e.g. "Move to Education"). */
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   const expanded = open || errorCount > 0;
@@ -56,13 +59,14 @@ export default function EntryCard({
 
   return (
     <div className="flex flex-col gap-3 rounded border border-[var(--color-border)] bg-[var(--color-surface)]/50 p-4">
-      <div className="flex items-center gap-2">
+      {/* On phones the title gets its own row, the buttons wrap below. */}
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={onToggle}
           aria-expanded={expanded}
           aria-controls={bodyId}
-          className="flex min-w-0 flex-1 cursor-pointer items-baseline gap-2 rounded text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
+          className="flex min-w-0 flex-1 basis-full cursor-pointer items-baseline sm:basis-0 gap-2 rounded text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
         >
           <span aria-hidden="true" className="w-3 text-[var(--color-text-secondary)]">
             {expanded ? "▾" : "▸"}
@@ -102,6 +106,7 @@ export default function EntryCard({
         >
           ↓
         </button>
+        {actions}
         <button
           type="button"
           onClick={onDelete}
@@ -112,7 +117,7 @@ export default function EntryCard({
         </button>
       </div>
       {expanded && (
-        <div id={bodyId} className="flex flex-col gap-3">
+        <div id={bodyId} className="flex flex-col gap-1">
           {children}
         </div>
       )}

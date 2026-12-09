@@ -3,6 +3,7 @@ import jsQR from "jsqr";
 import experienceSeed from "../data/Experience.json";
 import projectsSeed from "../data/Projects.json";
 import profileSeed from "../data/Profile.json";
+import educationSeed from "../data/Education.json";
 import { totpCode, TOTP_STEP_SECONDS } from "../src/lib/totp";
 import { E2E_ADMIN_PASSWORD, FAKE_UPSTASH_URL } from "./env";
 import { trackConsoleErrors } from "./helpers";
@@ -56,6 +57,7 @@ test.afterAll(async ({ browser, request }) => {
     ["/api/admin/projects", projectsSeed],
     ["/api/admin/experience", experienceSeed],
     ["/api/admin/profile", profileSeed],
+    ["/api/admin/education", educationSeed],
   ] as const) {
     const res = await page.request.put(path, { data: body });
     expect(res.status(), `restore ${path}`).toBe(200);
@@ -306,6 +308,198 @@ test("a new experience entry survives a reload", async ({ page }) => {
   await expect(page.locator("#experience").getByText("E2E GmbH")).toBeVisible();
 });
 
+test("education entries appear on the homepage (with nav item) and the CV", async ({
+  page,
+  request,
+}) => {
+  // Empty seed: no section, no nav item.
+  await page.goto("/");
+  await expect(page.locator("section#education")).toHaveCount(0);
+
+  await login(page);
+  await page.goto("/admin/education");
+  await expect(page.getByText("No entries yet.")).toBeVisible();
+  await page.getByRole("button", { name: "+ Add entry" }).click();
+  // Required fields are checked at the field before anything is sent.
+  await page.locator("#education-0-Link").fill("example.com");
+  await page.locator("#education-0-Link").blur();
+  await expect(page.locator("#education-0-Link-error")).toHaveText(
+    "Link must start with http:// or https://.",
+  );
+  await page.locator("#education-0-Degree-de").fill("B.Sc. Informatik");
+  await page.locator("#education-0-Degree-en").fill("B.Sc. Computer Science");
+  await page.locator("#education-0-Institution").fill("  E2E University ");
+  await page.locator("#education-0-Period").fill("2015 - 2018");
+  await page.locator("#education-0-Location").fill("Cologne");
+  await page.locator("#education-0-Link").fill("https://example.com");
+  await page.locator("#education-0-Certificate").fill("/documents/EI-Arbeitszeugnis.pdf");
+  await page.getByRole("button", { name: "Save All" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved.");
+  const stored = JSON.parse((await fakeStore(request))["content:education"]);
+  expect(stored[0].Institution).toBe("E2E University");
+
+  await page.goto("/?lang=en");
+  const section = page.locator("section#education");
+  await expect(section.getByRole("heading", { name: "B.Sc. Computer Science" })).toBeVisible();
+  await expect(section).toContainText("E2E University, Cologne");
+  await expect(section.getByRole("link", { name: "Certificate (PDF) ↗" })).toHaveAttribute(
+    "href",
+    "/documents/EI-Arbeitszeugnis.pdf",
+  );
+  await expect(
+    page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Education" }),
+  ).toHaveAttribute("href", "#education");
+
+  await page.goto("/cv?lang=de");
+  await expect(page.getByRole("heading", { name: "Ausbildung" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "B.Sc. Informatik" })).toBeVisible();
+
+  // Back to the empty seed so the visual baselines stay as they are.
+  await page.goto("/admin");
+  const res = await page.request.put("/api/admin/education", { data: educationSeed });
+  expect(res.status()).toBe(200);
+});
+
+test("profile: languages and 'education first' change the CV and the homepage order", async ({
+  page,
+  request,
+}) => {
+  await login(page);
+  const sample = [
+    {
+      Institution: "E2E University",
+      Degree: { de: "B.Sc. Informatik", en: "B.Sc. Computer Science" },
+      Period: "2015 - 2018",
+      Location: "",
+      Description: { de: "", en: "" },
+      Link: "",
+      Certificate: "",
+    },
+  ];
+  const put = await page.request.put("/api/admin/education", { data: sample });
+  expect(put.status()).toBe(200);
+
+  await page.goto("/admin/profile");
+  await page.getByRole("button", { name: "+ Add language" }).click();
+  await page.locator("#profile-language-0-Name-de").fill("Englisch");
+  await page.locator("#profile-language-0-Level-en").fill("fluent (C1)");
+  // Untouched fields stay quiet until "Save" shows every error.
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Fix 2 fields before saving.");
+  await expect(page.locator("#profile-language-0-Name-en-error")).toHaveText(
+    "Language (EN) is required (or remove the row).",
+  );
+  await expect(page.locator("#profile-language-0-Level-de-error")).toHaveText(
+    "Level (DE) is required when the EN level is set.",
+  );
+  await page.locator("#profile-language-0-Name-en").fill("English");
+  await page.locator("#profile-language-0-Level-de").fill("fließend (C1)");
+  await page.locator("#profile-EducationFirst").check();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved.");
+  const stored = JSON.parse((await fakeStore(request))["content:profile"]);
+  expect(stored.EducationFirst).toBe(true);
+  expect(stored.Languages).toHaveLength(1);
+
+  await page.goto("/cv?lang=en");
+  const headings = await page.locator("main h2").allTextContents();
+  expect(headings.indexOf("Education")).toBeLessThan(headings.indexOf("Experience"));
+  expect(headings).toContain("Languages");
+  await expect(page.locator("main")).toContainText("English – fluent (C1)");
+
+  await page.goto("/?lang=en");
+  const ids = await page.locator("section[id]").evaluateAll((els) => els.map((el) => el.id));
+  expect(ids.indexOf("education")).toBeLessThan(ids.indexOf("experience"));
+  const nav = await page
+    .getByRole("navigation", { name: "Sections" })
+    .getByRole("link")
+    .allTextContents();
+  expect(nav.findIndex((t) => t.includes("Education"))).toBeLessThan(
+    nav.findIndex((t) => t.includes("Experience")),
+  );
+
+  // Back to the seeds so later tests and the visual baselines are unaffected.
+  for (const [path, body] of [
+    ["/api/admin/profile", profileSeed],
+    ["/api/admin/education", educationSeed],
+  ] as const) {
+    const res = await page.request.put(path, { data: body });
+    expect(res.status(), `restore ${path}`).toBe(200);
+  }
+});
+
+test("an error appearing on blur doesn't move the controls below", async ({ page }) => {
+  await login(page);
+  await page.goto("/admin/experience");
+  const next = page.locator("#job-0-Belonging");
+  const before = await next.boundingBox();
+  await page.locator("#job-0-Company").fill("");
+  await page.locator("#job-0-Company").blur();
+  await expect(page.locator("#job-0-Company-error")).toHaveText("Company is required.");
+  expect(await next.boundingBox()).toEqual(before);
+});
+
+test("entries move between Experience and Education without retyping", async ({
+  page,
+  request,
+}) => {
+  await login(page);
+  // Start from the seed (an earlier test added an entry).
+  const reset = await page.request.put("/api/admin/experience", { data: experienceSeed });
+  expect(reset.status()).toBe(200);
+  await page.goto("/admin/experience");
+  const sgd = experienceSeed.findIndex((job) => job.Company === "SGD");
+
+  // Disabled while there are unsaved edits.
+  await page.locator(`#job-0-Company`).fill("Changed");
+  const moveButton = page.getByRole("button", { name: "Move SGD to Education" });
+  await expect(moveButton).toBeDisabled();
+  await page.locator(`#job-0-Company`).fill(experienceSeed[0].Company);
+  await moveButton.click();
+
+  const dialog = page.getByRole("dialog", { name: 'Move "SGD" to Education' });
+  await expect(dialog).toContainText("Stack (C#)");
+  await dialog.getByRole("button", { name: "Move to Education" }).click();
+  await expect(dialog.locator("#transfer-Degree-de-error")).toHaveText(
+    "German degree / title is required.",
+  );
+  await dialog.locator("#transfer-Degree-de").fill("Fachinformatiker Anwendungsentwicklung");
+  await dialog.locator("#transfer-Degree-en").fill("IT specialist, application development");
+  await dialog.getByRole("button", { name: "Move to Education" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("status")).toHaveText("Moved SGD to Education.");
+  await expect(page.locator(`#job-${sgd}-Company`)).not.toHaveValue("SGD");
+
+  let store = await fakeStore(request);
+  const education = JSON.parse(store["content:education"]);
+  expect(education).toHaveLength(1);
+  expect(education[0]).toMatchObject({
+    Institution: "SGD",
+    Degree: { de: "Fachinformatiker Anwendungsentwicklung" },
+    Certificate: experienceSeed[sgd].EmployeeReferences,
+  });
+  const experience = JSON.parse(store["content:experience"]);
+  expect(experience).toHaveLength(experienceSeed.length - 1);
+  expect(experience.some((job: { Company: string }) => job.Company === "SGD")).toBe(false);
+
+  // And back: nothing to ask, the description carries over.
+  await page.goto("/admin/education");
+  await page.getByRole("button", { name: /Move IT specialist.* to Experience/ }).click();
+  const back = page.getByRole("dialog", { name: /to Experience/ });
+  await expect(back.locator("input, textarea")).toHaveCount(0);
+  await back.getByRole("button", { name: "Move to Experience" }).click();
+  await expect(back).toBeHidden();
+  await expect(page.getByText("No entries yet.")).toBeVisible();
+
+  store = await fakeStore(request);
+  expect(JSON.parse(store["content:education"])).toEqual([]);
+  const restored = JSON.parse(store["content:experience"]);
+  expect(restored.at(-1)).toEqual({ ...experienceSeed[sgd], Stack: [] });
+
+  const res = await page.request.put("/api/admin/experience", { data: experienceSeed });
+  expect(res.status()).toBe(200);
+});
+
 test.describe("unsaved changes", () => {
   test("nav links and logout ask before discarding edits", async ({ page }) => {
     await login(page);
@@ -505,7 +699,8 @@ test.describe("dashboard: status and backup", () => {
     const backup = JSON.parse(
       (await (await download.createReadStream()).toArray()).join(""),
     );
-    expect(backup.version).toBe(2);
+    expect(backup.version).toBe(3);
+    expect(backup.education).toEqual(educationSeed);
     expect(backup.experience).toHaveLength(experienceSeed.length);
     expect(backup.projects).toHaveLength(projectsSeed.length);
     expect(backup.profile).toEqual(profileSeed);
@@ -513,13 +708,26 @@ test.describe("dashboard: status and backup", () => {
     backup.projects[0].Name = "Restored Portfolio";
     backup.profile.Name = "Restored Person";
     backup.experience = backup.experience.slice(0, 2);
+    backup.education = [
+      {
+        Institution: "Restored University",
+        Degree: { de: "B.Sc. Informatik", en: "B.Sc. Computer Science" },
+        Period: "2015 - 2018",
+        Location: "",
+        Description: { de: "", en: "" },
+        Link: "",
+        Certificate: "",
+      },
+    ];
     await page.locator('input[type="file"]').setInputFiles({
       name: "edited.json",
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(backup)),
     });
     await expect(
-      page.getByText(/with 2 experience entries, \d+ projects and the profile\./),
+      page.getByText(
+        /with 2 experience entries, \d+ projects, 1 education entry and the profile\./,
+      ),
     ).toBeVisible();
     await page.getByRole("button", { name: "Restore this backup" }).click();
     await expect(page.getByRole("region", { name: "Backup" }).getByRole("status")).toHaveText(
@@ -529,6 +737,9 @@ test.describe("dashboard: status and backup", () => {
     const store = await fakeStore(request);
     expect(JSON.parse(store["content:experience"])).toHaveLength(2);
     expect(JSON.parse(store["content:profile"]).Name).toBe("Restored Person");
+    expect(JSON.parse(store["content:education"])[0].Institution).toBe(
+      "Restored University",
+    );
     await expect(page.getByRole("region", { name: "Status" })).toContainText(
       "Experience: 2 entries, from Redis",
     );

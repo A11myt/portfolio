@@ -9,9 +9,10 @@ Next.js 16 (Pages Router) · React 19 · TypeScript · Tailwind CSS v4 · Upstas
 - Single-Page-Startseite (Über mich / Erfahrung / Projekte) mit Hash-Navigation
 - Zweisprachig (DE/EN), Hell-/Dunkel-Theme ohne Flackern beim Laden
 - Projektübersicht unter `/projects`, Manifest-Seite unter `/manifest`
-- Druckbarer Lebenslauf unter `/cv` (DE/EN, A4, aus Profil, Erfahrung und den im Admin mit „Show on CV“ markierten Projekten; `noindex`)
-- Kleines Admin-CMS unter `/admin` zum Pflegen von Erfahrung und Projekten (Redis, Passwort-Login):
-  Feldprüfung direkt am Feld, Warnung bei ungespeicherten Änderungen, Sortieren, Löschen mit Undo,
+- Druckbarer Lebenslauf unter `/cv` (DE/EN, A4, aus Profil, Erfahrung, Ausbildung und den im Admin mit „Show on CV“ markierten Projekten; `noindex`)
+- Kleines Admin-CMS unter `/admin` zum Pflegen von Profil, Erfahrung, Ausbildung und Projekten (Redis, Passwort-Login,
+  auch am Handy bedienbar): Feldprüfung direkt am Feld, Warnung bei ungespeicherten Änderungen, Sortieren, Löschen mit Undo,
+  Einträge zwischen Erfahrung und Ausbildung verschieben,
   Status-Anzeige (Redis/Seed), JSON-Backup zum Herunterladen und Wiederherstellen und optionale
   Zwei-Faktor-Anmeldung (TOTP mit Ersatzcodes)
 - SEO: Meta-/OG-Tags, JSON-LD, `sitemap.xml`, `robots.txt`

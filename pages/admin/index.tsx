@@ -132,6 +132,9 @@ export default function AdminDashboard() {
     ];
     // Version 1 backups have no profile: it stays as it is.
     if (pending.profile) steps.push(["Profile", "/api/admin/profile", pending.profile]);
+    // Versions 1 and 2 have no education list: it stays as it is.
+    if (pending.education)
+      steps.push(["Education", "/api/admin/education", pending.education]);
     const done: string[] = [];
     try {
       for (const [label, endpoint, body] of steps) {
@@ -176,6 +179,9 @@ export default function AdminDashboard() {
           </Link>
           <Link href="/admin/projects" className={`${card} hover:border-[var(--color-accent)]/50`}>
             Manage Projects
+          </Link>
+          <Link href="/admin/education" className={`${card} hover:border-[var(--color-accent)]/50`}>
+            Manage Education
           </Link>
           {/* Public page, so a plain link in a new tab (keeps unsaved admin state). */}
           <a
@@ -225,6 +231,11 @@ export default function AdminDashboard() {
                   label="Projects"
                   info={status.projects}
                   seedFile="data/Projects.json"
+                />
+                <SourceLine
+                  label="Education"
+                  info={status.education}
+                  seedFile="data/Education.json"
                 />
               </ul>
             </>
@@ -281,7 +292,7 @@ export default function AdminDashboard() {
             Backup
           </h2>
           <p className="text-sm text-[var(--color-text-secondary)]">
-            Download the profile and all Experience and Projects content as
+            Download the profile and all Experience, Projects and Education content as
             one JSON file, or restore such a file. A restore replaces them
             completely and goes through the same checks as saving in the
             editors.
@@ -310,13 +321,17 @@ export default function AdminDashboard() {
                   ? ` from ${new Date(pending.exportedAt).toLocaleString()}`
                   : ""}{" "}
                 with {pending.experience.length} experience entries,{" "}
-                {pending.projects.length} projects and{" "}
+                {pending.projects.length} projects,{" "}
+                {pending.education
+                  ? `${pending.education.length} education ${pending.education.length === 1 ? "entry" : "entries"}`
+                  : "no education list (older format - the current one stays)"}{" "}
+                and{" "}
                 {pending.profile
                   ? "the profile"
                   : "no profile (older format - the current profile stays)"}
                 . Restoring replaces the current content
                 {status
-                  ? ` (${status.experience.count} experience entries, ${status.projects.count} projects)`
+                  ? ` (${status.experience.count} experience entries, ${status.projects.count} projects, ${status.education.count} education entries)`
                   : ""}
                 .
               </p>

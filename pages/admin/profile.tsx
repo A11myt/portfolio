@@ -7,6 +7,7 @@ import { validateProfile } from "@/src/lib/contentRules";
 import { normalizeProfile } from "@/src/lib/validation";
 import { SOCIAL_LABELS } from "@/src/lib/profile";
 import {
+  LanguageSkill,
   Profile,
   SOCIAL_PLATFORMS,
   SocialLink,
@@ -19,7 +20,7 @@ const LANGS = [
 ] as const;
 
 const sectionClass =
-  "flex flex-col gap-4 rounded border border-[var(--color-border)] bg-[var(--color-surface)]/50 p-4";
+  "flex flex-col gap-2 rounded border border-[var(--color-border)] bg-[var(--color-surface)]/50 p-4";
 const smallButton =
   "cursor-pointer rounded border border-[var(--color-border)] px-2 py-1 text-xs hover:border-[var(--color-accent)]/50 disabled:cursor-not-allowed disabled:opacity-40";
 
@@ -53,6 +54,29 @@ export default function AdminProfile() {
   const setSocials = (fn: (links: SocialLink[]) => SocialLink[]) =>
     update((p) => ({ ...p, Socials: fn(p.Socials) }));
 
+  const languages = profile.Languages ?? [];
+  const setLanguages = (fn: (items: LanguageSkill[]) => LanguageSkill[]) =>
+    update((p) => ({ ...p, Languages: fn(p.Languages ?? []) }));
+  const setLanguage = (
+    index: number,
+    field: "Name" | "Level",
+    lang: "de" | "en",
+    text: string,
+  ) =>
+    setLanguages((items) =>
+      items.map((item, i) =>
+        i === index ? { ...item, [field]: { ...item[field], [lang]: text } } : item,
+      ),
+    );
+  const moveLanguage = (index: number, delta: -1 | 1) =>
+    setLanguages((items) => {
+      const target = index + delta;
+      if (target < 0 || target >= items.length) return items;
+      const next = [...items];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+
   const unused = SOCIAL_PLATFORMS.filter(
     (platform) => !profile.Socials.some((link) => link.Platform === platform),
   );
@@ -72,7 +96,8 @@ export default function AdminProfile() {
         <div>
           <h1 className="text-3xl font-bold">Profile</h1>
           <p className="text-sm text-[var(--color-text-secondary)]">
-            Name, title, tagline, “About” text and social links on the homepage.
+            Name, title, tagline, “About” text and social links on the homepage, plus
+            languages and section order for the CV.
           </p>
         </div>
 
@@ -89,7 +114,7 @@ export default function AdminProfile() {
             onBlur={() => touch("Name")}
             error={errorFor("Name")}
           />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
             {LANGS.map(({ key, label }) => (
               <Field
                 key={key}
@@ -241,6 +266,123 @@ export default function AdminProfile() {
               </button>
             </div>
           )}
+        </section>
+
+        <section className={sectionClass} aria-labelledby="profile-cv">
+          <h2 id="profile-cv" className="text-lg font-semibold">
+            CV &amp; order
+          </h2>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              id="profile-EducationFirst"
+              type="checkbox"
+              className="mt-1"
+              checked={profile.EducationFirst === true}
+              onChange={(e) =>
+                update((p) => ({ ...p, EducationFirst: e.target.checked }))
+              }
+            />
+            <span>
+              Show Education before Experience
+              <span className="block text-xs text-[var(--color-text-secondary)]">
+                Applies to the homepage sections, the sidebar navigation and the CV.
+                Has no effect while the education list is empty.
+              </span>
+            </span>
+          </label>
+
+          <h3 className="mt-2 font-semibold">Languages</h3>
+          <p className="text-xs text-[var(--color-text-secondary)]">
+            Shown as a “Languages” block on the CV (/cv). The level is optional.
+          </p>
+          {languages.length === 0 && (
+            <p className="text-sm text-[var(--color-text-secondary)]">
+              No languages - the block is hidden.
+            </p>
+          )}
+          <ul className="flex flex-col gap-3">
+            {languages.map((item, index) => {
+              const name = item.Name.en || item.Name.de || `Language ${index + 1}`;
+              return (
+                <li
+                  key={index}
+                  className="flex flex-col gap-1 rounded border border-[var(--color-border)] p-3"
+                >
+                  <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
+                    {LANGS.map(({ key, label }) => (
+                      <Field
+                        key={`name-${key}`}
+                        id={`profile-language-${index}-Name-${key}`}
+                        label={`Language (${label})`}
+                        required
+                        placeholder={key === "de" ? "Englisch" : "English"}
+                        value={item.Name[key]}
+                        onChange={(text) => setLanguage(index, "Name", key, text)}
+                        onBlur={() => touch(`Languages.${index}.Name.${key}`)}
+                        error={errorFor(`Languages.${index}.Name.${key}`)}
+                      />
+                    ))}
+                    {LANGS.map(({ key, label }) => (
+                      <Field
+                        key={`level-${key}`}
+                        id={`profile-language-${index}-Level-${key}`}
+                        label={`Level (${label}, optional)`}
+                        placeholder={key === "de" ? "fließend (C1)" : "fluent (C1)"}
+                        value={item.Level[key]}
+                        onChange={(text) => setLanguage(index, "Level", key, text)}
+                        onBlur={() => touch(`Languages.${index}.Level.${key}`)}
+                        error={errorFor(`Languages.${index}.Level.${key}`)}
+                      />
+                    ))}
+                  </div>
+                  <div className="flex gap-1">
+                    <button
+                      type="button"
+                      className={smallButton}
+                      disabled={index === 0}
+                      onClick={() => moveLanguage(index, -1)}
+                      aria-label={`Move ${name} up`}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className={smallButton}
+                      disabled={index === languages.length - 1}
+                      onClick={() => moveLanguage(index, 1)}
+                      aria-label={`Move ${name} down`}
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      className={smallButton}
+                      onClick={() =>
+                        setLanguages((items) => items.filter((_, i) => i !== index))
+                      }
+                      aria-label={`Remove ${name}`}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <div>
+            <button
+              type="button"
+              className="cursor-pointer rounded border border-[var(--color-border)] px-3 py-2 text-sm hover:border-[var(--color-accent)]/50"
+              onClick={() =>
+                setLanguages((items) => [
+                  ...items,
+                  { Name: { de: "", en: "" }, Level: { de: "", en: "" } },
+                ])
+              }
+            >
+              + Add language
+            </button>
+          </div>
         </section>
 
         <SaveBar

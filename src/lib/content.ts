@@ -2,11 +2,15 @@ import { getRedis } from "@/src/lib/redis";
 import experienceSeed from "@/data/Experience.json";
 import projectsSeed from "@/data/Projects.json";
 import profileSeed from "@/data/Profile.json";
-import { Job, GithubProject, Profile } from "@/src/types/Types";
+import educationSeed from "@/data/Education.json";
+import { Education, Job, GithubProject, Profile } from "@/src/types/Types";
 
 const EXPERIENCE_KEY = "content:experience";
 const PROJECTS_KEY = "content:projects";
 const PROFILE_KEY = "content:profile";
+const EDUCATION_KEY = "content:education";
+
+const EDUCATION_SEED = educationSeed as Education[];
 
 export const PROFILE_SEED = profileSeed as Profile;
 
@@ -55,6 +59,27 @@ export async function saveProjects(projects: GithubProject[]): Promise<void> {
   await redis.set(PROJECTS_KEY, projects);
 }
 
+export async function getEducation(): Promise<Education[]> {
+  const redis = getRedis();
+  if (!redis) return EDUCATION_SEED;
+  try {
+    const stored = await redis.get<Education[]>(EDUCATION_KEY);
+    return stored ?? EDUCATION_SEED;
+  } catch {
+    return EDUCATION_SEED;
+  }
+}
+
+export async function saveEducation(education: Education[]): Promise<void> {
+  const redis = getRedis();
+  if (!redis) {
+    throw new Error(
+      "REDIS_REST_URL / REDIS_REST_TOKEN are not configured — cannot persist content.",
+    );
+  }
+  await redis.set(EDUCATION_KEY, education);
+}
+
 export async function getProfile(): Promise<Profile> {
   const redis = getRedis();
   if (!redis) return PROFILE_SEED;
@@ -88,6 +113,7 @@ export type ContentStatus = {
   redis: "connected" | "not-configured" | "unreachable";
   experience: { source: ContentSource; count: number };
   projects: { source: ContentSource; count: number };
+  education: { source: ContentSource; count: number };
   profile: { source: ContentSource };
 };
 
@@ -101,15 +127,17 @@ export async function getContentStatus(): Promise<ContentStatus> {
     redis,
     experience: { source: "seed", count: (experienceSeed as Job[]).length },
     projects: { source: "seed", count: (projectsSeed as GithubProject[]).length },
+    education: { source: "seed", count: EDUCATION_SEED.length },
     profile: { source: "seed" },
   });
   const redis = getRedis();
   if (!redis) return seedStatus("not-configured");
   try {
-    const [jobs, projects, profile] = await Promise.all([
+    const [jobs, projects, profile, education] = await Promise.all([
       redis.get<Job[]>(EXPERIENCE_KEY),
       redis.get<GithubProject[]>(PROJECTS_KEY),
       redis.get<Profile>(PROFILE_KEY),
+      redis.get<Education[]>(EDUCATION_KEY),
     ]);
     const seed = seedStatus("connected");
     return {
@@ -120,6 +148,9 @@ export async function getContentStatus(): Promise<ContentStatus> {
       projects: projects
         ? { source: "redis", count: projects.length }
         : seed.projects,
+      education: education
+        ? { source: "redis", count: education.length }
+        : seed.education,
       profile: { source: profile ? "redis" : "seed" },
     };
   } catch {

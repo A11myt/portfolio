@@ -177,6 +177,42 @@ export function useAdminCollection<T>({
     }
   };
 
+  /**
+   * Removes one entry and saves the list right away (used after the entry
+   * was copied into another list). Only meant for a list without unsaved
+   * edits, so nothing else gets saved along with it. Returns an error
+   * message, or null on success.
+   */
+  const removeAndSave = async (
+    index: number,
+    successMessage: string,
+  ): Promise<string | null> => {
+    const row = rows[index];
+    if (!row) return "Entry not found.";
+    if (dirty) return "Save or undo your changes first.";
+    const remaining = rows.filter((r) => r.id !== row.id);
+    const body = JSON.stringify(remaining.map((r) => r.item));
+    setSaving(true);
+    try {
+      const res = await fetch(endpoint, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body,
+      });
+      if (!res.ok) return await saveErrorMessage(res);
+      setRows(remaining);
+      setSavedSnapshot(body);
+      setLastRemoved(null);
+      setSavedOk(true);
+      setMessage(successMessage);
+      return null;
+    } catch {
+      return "Network error.";
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return {
     items,
     ids,
@@ -192,6 +228,7 @@ export function useAdminCollection<T>({
     undoRemove,
     lastRemoved: lastRemoved ? lastRemoved.row.item : null,
     save,
+    removeAndSave,
     errorFor: entryErrors.errorFor,
     visibleErrorCount: entryErrors.visibleErrorCount,
     touch: entryErrors.touch,

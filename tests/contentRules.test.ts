@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import experienceSeed from "@/data/Experience.json";
 import projectsSeed from "@/data/Projects.json";
+import educationSeed from "@/data/Education.json";
+import { isValidEducation, normalizeEducation } from "@/src/lib/validation";
 import {
   collectErrors,
+  validateEducation,
   validateJob,
   validateProject,
 } from "@/src/lib/contentRules";
-import { GithubProject, Job } from "@/src/types/Types";
+import { Education, GithubProject, Job } from "@/src/types/Types";
 
 const project = (patch: Partial<GithubProject> = {}): GithubProject => ({
   Year: "03-2026",
@@ -116,5 +119,65 @@ describe("collectErrors", () => {
       validateProject,
     );
     expect(result).toEqual([{ index: 1, errors: { Name: "Name is required." } }]);
+  });
+});
+
+describe("validateEducation / normalizeEducation", () => {
+  const entry = (patch: Partial<Education> = {}): Education => ({
+    Institution: "TH Example",
+    Degree: { de: "B.Sc. Informatik", en: "B.Sc. Computer Science" },
+    Period: "2018 - 2021",
+    Location: "",
+    Description: { de: "", en: "" },
+    Link: "",
+    Certificate: "",
+    ...patch,
+  });
+
+  it("accepts a minimal entry (description, link and certificate optional)", () => {
+    expect(validateEducation(entry())).toEqual({});
+    expect(isValidEducation(educationSeed)).toBe(true);
+  });
+
+  it("requires institution, both degree texts and the period", () => {
+    expect(
+      validateEducation(
+        entry({ Institution: " ", Degree: { de: "", en: " " }, Period: "" }),
+      ),
+    ).toEqual({
+      Institution: "Institution is required.",
+      "Degree.de": "German degree / title is required.",
+      "Degree.en": "English degree / title is required.",
+      Period: "Period is required.",
+    });
+  });
+
+  it("needs the other description language once one is filled", () => {
+    expect(validateEducation(entry({ Description: { de: "Text", en: "" } }))).toEqual({
+      "Description.en": "English description is required.",
+    });
+  });
+
+  it("checks link and certificate format", () => {
+    expect(
+      validateEducation(entry({ Link: "example.com", Certificate: "docs/x.pdf" })),
+    ).toEqual({
+      Link: "Link must start with http:// or https://.",
+      Certificate: "Path must start with /, e.g. /documents/x.pdf.",
+    });
+    expect(
+      validateEducation(
+        entry({ Link: "https://example.com", Certificate: "/documents/x.pdf" }),
+      ),
+    ).toEqual({});
+  });
+
+  it("rejects malformed shapes and trims + drops extra keys when normalizing", () => {
+    expect(isValidEducation([{ ...entry(), Degree: "B.Sc." }])).toBe(false);
+    expect(isValidEducation({})).toBe(false);
+    const messy = { ...entry({ Institution: " TH ", Period: " 2018 " }), extra: 1 };
+    expect(normalizeEducation([messy])).toEqual([
+      entry({ Institution: "TH", Period: "2018" }),
+    ]);
   });
 });

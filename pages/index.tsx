@@ -4,13 +4,19 @@ import Owner from "@/src/components/Home/Owner";
 import About from "@/src/components/Home/About";
 import Experience from "@/src/components/Home/Experience";
 import Projects from "@/src/components/Home/Projects";
+import EducationList from "@/src/components/Home/Education";
 import Contact, { ContactConfig } from "@/src/components/Home/Contact";
 import ThemeToggle from "@/src/components/ThemeToggle";
 import LanguageToggle from "@/src/components/LanguageToggle";
 import { useLanguage } from "@/src/context/LanguageContext";
-import { getExperience, getProfile, getProjects } from "@/src/lib/content";
+import {
+  getEducation,
+  getExperience,
+  getProfile,
+  getProjects,
+} from "@/src/lib/content";
 import { getContactConfig } from "@/src/lib/contactConfig";
-import { Job, GithubProject, Profile } from "@/src/types/Types";
+import { Education, Job, GithubProject, Profile } from "@/src/types/Types";
 import Seo from "@/src/components/Seo";
 import LegalLinks from "@/src/components/Legal/LegalLinks";
 import { SITE_URL } from "@/src/lib/seo";
@@ -20,10 +26,19 @@ type HomeProps = {
   projects: GithubProject[];
   contact: ContactConfig;
   profile: Profile;
+  education: Education[];
 };
 
-export default function Home({ jobs, projects, contact, profile }: HomeProps) {
+export default function Home({
+  jobs,
+  projects,
+  contact,
+  profile,
+  education,
+}: HomeProps) {
   const showContact = contact.formEnabled || contact.email !== null;
+  const showEducation = education.length > 0;
+  const educationFirst = profile.EducationFirst === true;
 
   const [locationHash, setLocationHash] = useState("#about");
   const observerReady = useRef(false);
@@ -106,6 +121,12 @@ export default function Home({ jobs, projects, contact, profile }: HomeProps) {
     return () => observer.disconnect();
   }, []);
 
+  const educationSection = showEducation && (
+    <section id="education" title="Education">
+      <EducationList entries={education} lang={language} />
+    </section>
+  );
+
   return (
     <div
       ref={scrollContainerRef}
@@ -122,6 +143,16 @@ export default function Home({ jobs, projects, contact, profile }: HomeProps) {
           jobTitle: profile.Title[language],
           url: SITE_URL,
           sameAs: profile.Socials.map((link) => link.Url),
+          ...((profile.Languages ?? []).length > 0 && {
+            knowsLanguage: (profile.Languages ?? []).map((item) => item.Name.en),
+          }),
+          ...(showEducation && {
+            alumniOf: education.map((entry) => ({
+              "@type": "EducationalOrganization",
+              name: entry.Institution,
+              ...(entry.Link && { url: entry.Link }),
+            })),
+          }),
         }}
       />
       <div>
@@ -133,14 +164,17 @@ export default function Home({ jobs, projects, contact, profile }: HomeProps) {
               language={language}
               profile={profile}
               showContact={showContact}
+              showEducation={showEducation}
             />
             <div className="flex flex-col h-full w-full gap-y-4">
               <section className=" lg:pb-20 lg:py-24" id="about" title="About">
                 <About text={profile.About[language]} />
               </section>
+              {educationFirst && educationSection}
               <section id="experience" title="Experience">
                 <Experience jobs={jobs} lang={language} />
               </section>
+              {!educationFirst && educationSection}
               <section id="projects" title="Projects">
                 <Projects projects={projects} lang={language} />
               </section>
@@ -169,13 +203,14 @@ export default function Home({ jobs, projects, contact, profile }: HomeProps) {
 }
 
 export const getStaticProps: GetStaticProps<HomeProps> = async () => {
-  const [jobs, projects, profile] = await Promise.all([
+  const [jobs, projects, profile, education] = await Promise.all([
     getExperience(),
     getProjects(),
     getProfile(),
+    getEducation(),
   ]);
   return {
-    props: { jobs, projects, profile, contact: getContactConfig() },
+    props: { jobs, projects, profile, education, contact: getContactConfig() },
     // Safety-net fallback; admin saves trigger on-demand revalidation instead.
     revalidate: 3600,
   };

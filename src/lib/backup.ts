@@ -1,26 +1,30 @@
-import { GithubProject, Job, Profile } from "@/src/types/Types";
+import { Education, GithubProject, Job, Profile } from "@/src/types/Types";
 import {
+  isValidEducation,
   isValidJobs,
   isValidProfile,
   isValidProjects,
 } from "@/src/lib/validation";
 import {
   collectErrors,
+  validateEducation,
   validateJob,
   validateProfile,
   validateProject,
 } from "@/src/lib/contentRules";
 
 /**
- * JSON backup of the editable content (Profile, Experience, Projects),
+ * JSON backup of the editable content (Profile, Experience, Projects,
+ * Education),
  * downloaded from the admin dashboard and restored through the normal admin
  * PUT routes. Pure helpers here so the format is unit-tested independent of
  * the UI.
  *
- * Version history: 1 = experience + projects; 2 = adds `profile`. Version 1
- * files still restore (the profile then stays as it is).
+ * Version history: 1 = experience + projects; 2 = adds `profile`;
+ * 3 = adds `education`. Older files still restore (what they don't contain
+ * stays as it is).
  */
-export const BACKUP_VERSION = 2;
+export const BACKUP_VERSION = 3;
 
 export type ContentBackup = {
   version: typeof BACKUP_VERSION;
@@ -28,21 +32,27 @@ export type ContentBackup = {
   experience: Job[];
   projects: GithubProject[];
   profile: Profile;
+  education: Education[];
 };
 
-/** A checked backup; `profile` is null for version 1 files. */
+/**
+ * A checked backup; `profile` is null for version 1 files, `education` for
+ * versions 1 and 2.
+ */
 export type ParsedBackup = {
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   exportedAt: string;
   experience: Job[];
   projects: GithubProject[];
   profile: Profile | null;
+  education: Education[] | null;
 };
 
 export function createBackup(
   experience: Job[],
   projects: GithubProject[],
   profile: Profile,
+  education: Education[],
   now: Date = new Date(),
 ): ContentBackup {
   return {
@@ -51,6 +61,7 @@ export function createBackup(
     experience,
     projects,
     profile,
+    education,
   };
 }
 
@@ -82,7 +93,7 @@ export function parseBackup(text: string): ParseResult {
     return { ok: false, error: "This is not a portfolio content backup." };
   }
   const version = candidate.version;
-  if (version !== 1 && version !== 2) {
+  if (version !== 1 && version !== 2 && version !== 3) {
     return {
       ok: false,
       error: `Unsupported backup version (${String(version)}), expected 1 to ${BACKUP_VERSION}.`,
@@ -94,14 +105,19 @@ export function parseBackup(text: string): ParseResult {
   if (!isValidProjects(candidate.projects)) {
     return { ok: false, error: "The project list in this backup is malformed." };
   }
-  if (version === 2 && !isValidProfile(candidate.profile)) {
+  if (version >= 2 && !isValidProfile(candidate.profile)) {
     return { ok: false, error: "The profile in this backup is malformed." };
   }
-  const profile = version === 2 ? (candidate.profile as Profile) : null;
+  if (version >= 3 && !isValidEducation(candidate.education)) {
+    return { ok: false, error: "The education list in this backup is malformed." };
+  }
+  const profile = version >= 2 ? (candidate.profile as Profile) : null;
+  const education = version >= 3 ? (candidate.education as Education[]) : null;
   const profileErrors = profile ? validateProfile(profile) : {};
   const ruleError =
     describeFirst("Experience", collectErrors(candidate.experience, validateJob)) ??
     describeFirst("Projects", collectErrors(candidate.projects, validateProject)) ??
+    describeFirst("Education", collectErrors(education ?? [], validateEducation)) ??
     describeProfile(profileErrors);
   if (ruleError) return { ok: false, error: ruleError };
 
@@ -113,6 +129,7 @@ export function parseBackup(text: string): ParseResult {
       experience: candidate.experience,
       projects: candidate.projects,
       profile,
+      education,
     },
   };
 }

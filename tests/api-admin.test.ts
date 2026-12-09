@@ -14,6 +14,8 @@ vi.mock("@/src/lib/content", () => ({
   saveExperience: vi.fn(async () => {}),
   getProjects: vi.fn(async () => [{ Name: "Seed" }]),
   saveProjects: vi.fn(async () => {}),
+  getEducation: vi.fn(async () => [{ Institution: "Seed" }]),
+  saveEducation: vi.fn(async () => {}),
   getProfile: vi.fn(async () => ({ Name: "Seed" })),
   saveProfile: vi.fn(async () => {}),
 }));
@@ -22,6 +24,7 @@ import * as content from "@/src/lib/content";
 import { createSessionCookie } from "@/src/lib/auth";
 import experienceHandler from "@/pages/api/admin/experience";
 import projectsHandler from "@/pages/api/admin/projects";
+import educationHandler from "@/pages/api/admin/education";
 import loginHandler, { LOGIN_RATE_LIMIT } from "@/pages/api/admin/login";
 import { resetMemoryRateLimit } from "@/src/lib/rateLimit";
 import statusHandler from "@/pages/api/admin/status";
@@ -50,6 +53,16 @@ const validProject = {
   frontPage: true,
 };
 
+const validEducation = {
+  Institution: " TH Example ",
+  Degree: { de: "B.Sc. Informatik", en: "B.Sc. Computer Science" },
+  Period: "2018 - 2021",
+  Location: "",
+  Description: { de: "Text", en: "Text" },
+  Link: "",
+  Certificate: "",
+};
+
 beforeAll(async () => {
   process.env.SESSION_SECRET = "test-secret-at-least-32-characters-long";
   sessionCookie = (await createSessionCookie()).split(";")[0];
@@ -69,6 +82,7 @@ describe.each([
     validProject,
     ["/", "/projects", "/cv"],
   ],
+  ["education", educationHandler, content.saveEducation, validEducation, ["/", "/cv"]],
 ] as const)("/api/admin/%s", (_name, handler, save, item, paths) => {
   it("401s without a session, before reading or writing anything", async () => {
     for (const method of ["GET", "PUT"]) {
@@ -118,7 +132,7 @@ describe.each([
     const saved = vi.mocked(save).mock.calls[0][0] as Array<
       Record<string, unknown>
     >;
-    expect(saved[0].Company ?? saved[0].Name).toMatch(/^\S.*\S$/);
+    expect(saved[0].Company ?? saved[0].Name ?? saved[0].Institution).toMatch(/^\S.*\S$/);
     expect(res.revalidated).toEqual(paths);
   });
 
@@ -273,8 +287,9 @@ describe("/api/admin/status and /api/admin/backup", () => {
       /^attachment; filename="portfolio-content-\d{4}-\d{2}-\d{2}\.json"$/,
     );
     expect(res.body).toMatchObject({
-      version: 2,
+      version: 3,
       experience: [{ Company: "Seed" }],
+      education: [{ Institution: "Seed" }],
       projects: [{ Name: "Seed" }],
       profile: { Name: "Seed" },
     });
@@ -314,6 +329,8 @@ describe("/api/admin/profile", () => {
       ...profileSeed,
       Name: "New Name",
       Socials: [],
+      Languages: [],
+      EducationFirst: false,
     });
     expect(res.revalidated).toEqual(["/", "/projects", "/manifest", "/impressum", "/privacy", "/cv"]);
   });

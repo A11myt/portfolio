@@ -1,4 +1,5 @@
 import {
+  Education,
   GithubProject,
   Job,
   Profile,
@@ -50,6 +51,23 @@ export function isValidProjects(value: unknown): value is GithubProject[] {
   });
 }
 
+export function isValidEducation(value: unknown): value is Education[] {
+  if (!Array.isArray(value)) return false;
+  return value.every((item) => {
+    const entry = item as Partial<Education> | null;
+    return (
+      !!entry &&
+      typeof entry.Institution === "string" &&
+      isBilingual(entry.Degree) &&
+      typeof entry.Period === "string" &&
+      typeof entry.Location === "string" &&
+      isBilingual(entry.Description) &&
+      typeof entry.Link === "string" &&
+      typeof entry.Certificate === "string"
+    );
+  });
+}
+
 export function isValidProfile(value: unknown): value is Profile {
   const profile = value as Partial<Profile> | null;
   return (
@@ -68,7 +86,14 @@ export function isValidProfile(value: unknown): value is Profile {
         SOCIAL_PLATFORMS.includes(link.Platform as SocialPlatform) &&
         typeof link.Url === "string"
       );
-    })
+    }) &&
+    (profile.Languages === undefined ||
+      (Array.isArray(profile.Languages) &&
+        profile.Languages.every(
+          (item) => !!item && isBilingual(item.Name) && isBilingual(item.Level),
+        ))) &&
+    (profile.EducationFirst === undefined ||
+      typeof profile.EducationFirst === "boolean")
   );
 }
 
@@ -113,6 +138,22 @@ const trimBoth = (value: { de: string; en: string }) => ({
 });
 
 /**
+ * Trims every field (descriptions only at the outer edges) and drops unknown
+ * extra keys, so what is stored matches the `Education` type exactly.
+ */
+export function normalizeEducation(entries: Education[]): Education[] {
+  return entries.map((entry) => ({
+    Institution: entry.Institution.trim(),
+    Degree: trimBoth(entry.Degree),
+    Period: entry.Period.trim(),
+    Location: entry.Location.trim(),
+    Description: trimBoth(entry.Description),
+    Link: entry.Link.trim(),
+    Certificate: entry.Certificate.trim(),
+  }));
+}
+
+/**
  * Trims the single-line fields and drops social links whose URL was left
  * empty. The About text keeps its inner line breaks (blank line = new
  * paragraph), only outer whitespace goes. Unknown extra keys are dropped.
@@ -127,5 +168,10 @@ export function normalizeProfile(profile: Profile): Profile {
       Platform: link.Platform,
       Url: link.Url.trim(),
     })).filter((link) => link.Url !== ""),
+    Languages: (profile.Languages ?? []).map((item) => ({
+      Name: trimBoth(item.Name),
+      Level: trimBoth(item.Level),
+    })),
+    EducationFirst: profile.EducationFirst === true,
   };
 }

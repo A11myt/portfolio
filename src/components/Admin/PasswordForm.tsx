@@ -42,11 +42,12 @@ function PasswordInput({
         aria-describedby={error ? errorId : undefined}
         className={inputClass(!!error)}
       />
-      {error && (
-        <p id={errorId} className="text-xs text-[var(--color-danger)]">
-          {error}
-        </p>
-      )}
+      {/* The line is always there (empty without an error), so an error
+          appearing on blur doesn't push the controls below away from the
+          pointer mid-click. */}
+      <p id={errorId} className="min-h-4 text-xs text-[var(--color-danger)]">
+        {error}
+      </p>
     </div>
   );
 }

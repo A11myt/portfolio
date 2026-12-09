@@ -9,14 +9,22 @@ export default function Owner(props: {
   profile: Profile;
   handleItemClick: (hash: string) => void;
   showContact?: boolean;
+  showEducation?: boolean;
 }) {
   const windowLocation = props.location;
   const { profile, language } = props;
 
   const labels = props.language === "de" ? labelStore.de : labelStore.en;
+  const education = props.showEducation
+    ? [{ hash: "#education", label: labels[6] }]
+    : [];
+  const experience = [{ hash: "#experience", label: labels[1] }];
   const navItems = [
     { hash: "#about", label: labels[0] },
-    { hash: "#experience", label: labels[1] },
+    // Same order as the sections on the page (see `EducationFirst`).
+    ...(profile.EducationFirst
+      ? [...education, ...experience]
+      : [...experience, ...education]),
     { hash: "#projects", label: labels[2] },
     ...(props.showContact ? [{ hash: "#contact", label: labels[4] }] : []),
   ];
@@ -34,15 +42,7 @@ export default function Owner(props: {
       </div>
       <div className="visible lg:hidden h-auto w-full z-10 fixed left-0 top-0">
         <div className="p-5 font-bold backdrop-blur">
-          {windowLocation === "#about"
-            ? labels[0]
-            : windowLocation === "#experience"
-            ? labels[1]
-            : windowLocation === "#projects"
-            ? labels[2]
-            : windowLocation === "#contact"
-            ? labels[4]
-            : ""}
+          {navItems.find((item) => item.hash === windowLocation)?.label ?? ""}
         </div>
       </div>
       <nav aria-label={labels[5]} className="hidden lg:visible lg:block">
@@ -101,6 +101,6 @@ export default function Owner(props: {
 
 
 const labelStore = {
-  de: ["Über mich", "Erfahrung", "Projekte", "Manifest", "Kontakt", "Abschnitte"],
-  en: ["About", "Experience", "Projects", "Manifest", "Contact", "Sections"],
+  de: ["Über mich", "Erfahrung", "Projekte", "Manifest", "Kontakt", "Abschnitte", "Ausbildung"],
+  en: ["About", "Experience", "Projects", "Manifest", "Contact", "Sections", "Education"],
 };

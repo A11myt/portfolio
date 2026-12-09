@@ -8,7 +8,7 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 - **Tests ausbauen:** Vitest (`npm test`) und Playwright (`npm run e2e`, inkl.
   Admin-Ablauf mit Fake-Upstash und Kontaktformular mit Fake-Resend) gibt es.
   Visueller Screenshot-Vergleich gibt es für Startseite (auch Mobil),
-  `/projects` und Rechtsseiten; fehlt noch: Komponenten-Tests, Referenzbilder
+  `/projects`, Lebenslauf (auch mit Ausbildung) und Rechtsseiten; fehlt noch: Komponenten-Tests, Referenzbilder
   vom CI-Runner (damit `visual` auch in der CI laufen kann).
 - **CI:** Vorlage liegt in `docs/ci/ci.yml`, muss nur nach
   `.github/workflows/` verschoben werden (Token mit `workflow`-Scope, siehe
@@ -30,6 +30,15 @@ Produkt- und Inhaltsentscheidungen trifft Jason.
 
 ## Erledigt (Dezember 2026)
 
+- Ausbildung als eigener Inhaltsbereich (`content:education`): Admin-Editor,
+  Abschnitt auf der Startseite und im Lebenslauf, nur sichtbar mit Einträgen.
+  Einträge lassen sich per Knopf zwischen Erfahrung und Ausbildung
+  verschieben; ein Dialog fragt nur ab, was dem Ziel noch fehlt.
+- Profil im Admin: Sprachkenntnisse (Block „Sprachen“ im Lebenslauf,
+  `knowsLanguage` im JSON-LD) und Schalter „Ausbildung vor Erfahrung“
+  (Startseite, Navigation, Lebenslauf). Beides optional, Standard wie bisher.
+- Admin-Formulare: Fehlerzeile reserviert ihren Platz (kein Wegspringen des
+  Buttons darunter), Admin am Handy bedienbar (Leiste oben statt Seitenleiste).
 - 2FA-Einrichtung zeigt einen QR-Code (Einrichtung am Desktop: Handy-App
   scannt den Bildschirm). Eigener QR-Encoder ohne Laufzeit-Abhängigkeit,
   als SVG gerendert (CSP-konform); Unit-Tests und E2E-Test decodieren den
